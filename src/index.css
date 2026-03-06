@@ -1,0 +1,365 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Core Brand Colors - Refined Light Mode */
+    --background: 0 0% 100%;
+    /* Pure White */
+    --foreground: 222 47% 11%;
+    /* Slate-900 */
+
+    --card: 0 0% 100%;
+    --card-foreground: 222 47% 11%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 47% 11%;
+
+    /* Primary - Deep Indigo */
+    --primary: 234 89% 56%;
+    --primary-foreground: 0 0% 100%;
+
+    /* Secondary - Light Neutral */
+    --secondary: 210 40% 96%;
+    --secondary-foreground: 222 47% 11%;
+
+    /* Muted */
+    --muted: 210 40% 96%;
+    --muted-foreground: 215 16% 47%;
+
+    /* Accent - Emerald */
+    --accent: 142 71% 45%;
+    --accent-foreground: 0 0% 100%;
+
+    /* Semantic */
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 100%;
+
+    --success: 142 71% 45%;
+    --success-foreground: 0 0% 100%;
+
+    --warning: 38 92% 50%;
+    --warning-foreground: 0 0% 100%;
+
+    --border: 214 32% 91%;
+    /* Slate-200 */
+    --input: 214 32% 91%;
+    --ring: 234 89% 56%;
+
+    --radius: 0.6rem;
+
+    /* Platform Colors */
+    --role-student: 262 83% 58%;
+    --role-jobseeker: 234 89% 56%;
+    --role-hr: 142 71% 45%;
+    --role-admin: 215 16% 47%;
+
+    /* Sidebar */
+    --sidebar-background: 210 40% 98%;
+    --sidebar-foreground: 215 16% 47%;
+    --sidebar-primary: 234 89% 56%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 210 40% 96%;
+    --sidebar-accent-foreground: 234 89% 56%;
+    --sidebar-border: 214 32% 91%;
+    --sidebar-ring: 234 89% 56%;
+  }
+
+  .dark {
+    /* Core Brand Colors - Refined Dark Mode */
+    --background: 222 47% 4%;
+    /* Slate-950 approximate */
+    --foreground: 210 40% 98%;
+    /* Slate-100 approximate */
+
+    --card: 222 47% 7%;
+    /* Slate-900 approximate */
+    --card-foreground: 213 31% 91%;
+
+    --popover: 222 47% 7%;
+    --popover-foreground: 213 31% 91%;
+
+    --primary: 234 89% 66%;
+    --primary-foreground: 222 47% 11%;
+
+    --secondary: 222 47% 11%;
+    --secondary-foreground: 213 31% 91%;
+
+    --muted: 222 47% 11%;
+    --muted-foreground: 215 20% 65%;
+
+    --accent: 142 71% 50%;
+    --accent-foreground: 222 47% 11%;
+
+    --border: 213 27% 17%;
+    /* Slate-800 approximate */
+    --input: 213 27% 17%;
+    --ring: 234 89% 66%;
+
+    --sidebar-background: 222 47% 5%;
+    --sidebar-foreground: 215 20% 65%;
+    --sidebar-primary: 234 89% 66%;
+    --sidebar-primary-foreground: 222 47% 11%;
+    --sidebar-accent: 222 47% 11%;
+    --sidebar-accent-foreground: 234 89% 66%;
+    --sidebar-border: 213 27% 17%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased transition-colors duration-300;
+    font-family: 'Inter', system-ui, sans-serif;
+    overflow-x: hidden;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  }
+}
+
+@layer components {
+
+  .text-highlight {
+    @apply text-primary font-semibold;
+  }
+
+  /* Branded Gradients */
+  .bg-gradient-ai {
+    @apply bg-blue-600 text-white hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600 transition-colors duration-200;
+  }
+
+  .text-gradient-ai {
+    @apply bg-clip-text text-transparent bg-gradient-to-r from-blue-600 to-blue-400 dark:from-blue-400 dark:to-blue-200;
+  }
+
+  /* Refined UI Background */
+  .bg-secondary-subtle {
+    @apply bg-secondary/50;
+  }
+
+  /* Minimal Content Card */
+  .content-card {
+    @apply rounded-xl border border-border bg-card shadow-sm transition-all duration-200 hover:shadow-md;
+  }
+
+  /* Role Badges - Standardized */
+  .role-badge {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border;
+  }
+
+  .role-student {
+    @apply bg-purple-50 text-purple-700 border-purple-100;
+  }
+
+  .role-jobseeker {
+    @apply bg-blue-50 text-blue-700 border-blue-100;
+  }
+
+  .role-hr {
+    @apply bg-emerald-50 text-emerald-700 border-emerald-100;
+  }
+
+  .role-admin {
+    @apply bg-slate-50 text-slate-700 border-slate-100;
+  }
+
+  /* Smooth Hover Card */
+  .hover-lift {
+    @apply transition-all duration-200 ease-out;
+  }
+
+  .hover-lift:hover {
+    @apply -translate-y-0.5 shadow-md;
+  }
+
+  /* Skill Badge */
+  .skill-badge {
+    @apply px-2.5 py-1 rounded-md text-xs font-medium bg-secondary text-secondary-foreground border border-border;
+  }
+
+  /* Status Indicators */
+  .status-active {
+    @apply bg-emerald-50 text-emerald-700 border-emerald-100;
+  }
+
+  .status-pending {
+    @apply bg-amber-50 text-amber-700 border-amber-100;
+  }
+
+  .status-closed {
+    @apply bg-slate-50 text-slate-700 border-slate-100;
+  }
+
+  /* ---- Responsive table wrapper ---- */
+  .table-responsive {
+    @apply w-full overflow-x-auto;
+  }
+
+  /* ---- Page Section ---- */
+  .page-section {
+    @apply space-y-6;
+  }
+
+  .page-title {
+    @apply text-2xl font-bold tracking-tight text-foreground;
+  }
+
+  .section-title {
+    @apply text-lg font-semibold tracking-tight text-foreground;
+  }
+
+  /* ---- Stat Card ---- */
+  .stat-card {
+    @apply rounded-xl border border-border bg-card p-6 shadow-sm transition-all duration-200 hover:shadow-md;
+  }
+
+  /* ---- Focus ring improvement ---- */
+  *:focus-visible {
+    @apply outline-none ring-2 ring-primary/20 ring-offset-2 ring-offset-background;
+  }
+
+  /* ---- Mobile-friendly form groups ---- */
+  .form-grid {
+    @apply grid gap-4 sm:grid-cols-2;
+  }
+
+  /* ---- Stack cards on mobile ---- */
+  .card-grid {
+    @apply grid gap-4 grid-cols-1 sm:grid-cols-2 xl:grid-cols-4;
+  }
+
+  .card-grid-3 {
+    @apply grid gap-6 grid-cols-1 md:grid-cols-3;
+  }
+}
+
+@layer utilities {
+
+  /* Animation Delays */
+  .animation-delay-150 {
+    animation-delay: 150ms;
+  }
+
+  .animation-delay-300 {
+    animation-delay: 300ms;
+  }
+
+  .animation-delay-500 {
+    animation-delay: 500ms;
+  }
+
+  /* Fade In Up Animation */
+  @keyframes fade-in-up {
+    from {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .animate-fade-in-up {
+    animation: fade-in-up 0.6s ease-out forwards;
+  }
+
+  /* Float Animation */
+  @keyframes float {
+
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+
+    50% {
+      transform: translateY(-10px);
+    }
+  }
+
+  .animate-float {
+    animation: float 3s ease-in-out infinite;
+  }
+
+  /* Pulse Subtle */
+  @keyframes pulse-subtle {
+
+    0%,
+    100% {
+      opacity: 1;
+    }
+
+    50% {
+      opacity: 0.7;
+    }
+  }
+
+  .animate-pulse-subtle {
+    animation: pulse-subtle 2s ease-in-out infinite;
+  }
+
+  /* Shimmer */
+  @keyframes shimmer {
+    0% {
+      background-position: -200% 0;
+    }
+
+    100% {
+      background-position: 200% 0;
+    }
+  }
+
+  .animate-shimmer {
+    background: linear-gradient(90deg,
+        hsl(var(--muted)) 0%,
+        hsl(var(--background)) 50%,
+        hsl(var(--muted)) 100%);
+    background-size: 200% 100%;
+    animation: shimmer 1.5s infinite;
+  }
+
+  /* Custom Scrollbar */
+  .custom-scrollbar::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    background: #6366f166;
+    /* indigo-500/40 equivalent */
+    border-radius: 10px;
+    transition: background 0.2s ease;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: #6366f199;
+    /* indigo-500/60 equivalent */
+  }
+
+  /* Firefox */
+  .custom-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: #6366f166 transparent;
+  }
+}
