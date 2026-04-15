@@ -1,9 +1,10 @@
 from datetime import datetime
 from typing import List
 from fastapi import APIRouter, Depends, HTTPException, File, UploadFile, Request
-from app.models import User, Profile, AppRole, Application, Job, WebinarRegistration, Webinar
-from app.schemas import UserOut, ProfileOut, ProfileUpdate, UserUpdate, UserActivityOut, ApplicationOut, WebinarRegistrationOut, JobOut, WebinarOut
+from app.models import User, Profile, StudentProfile, JobSeekerProfile, HRProfile, AppRole, Application, Job, WebinarRegistration, Webinar, CandidateProfile
+from app.schemas import UserOut, ProfileOut, ProfileUpdate, UserUpdate, UserActivityOut, ApplicationOut, WebinarRegistrationOut, JobOut, WebinarOut, CandidateProfileOut
 from app.auth_utils import get_current_user, hash_password
+from app.profile_utils import get_profile_by_user
 from app.audit_utils import log_action
 from app.services.resume_parser import parse_resume
 from uuid import UUID
@@ -14,14 +15,26 @@ router = APIRouter()
 
 @router.get("/me", response_model=UserOut)
 async def get_me(user: User = Depends(get_current_user)):
-    profile = await Profile.find_one(Profile.user_id == user.id)
-    return UserOut(
-        id=user.id,
-        email=user.email,
-        role=user.role,
-        marketing_consent_timestamp=user.marketing_consent_timestamp,
-        profile=ProfileOut.model_validate(profile) if profile else None,
-    )
+    profile = await get_profile_by_user(user)
+    candidate_profile = await CandidateProfile.find_one(CandidateProfile.user_id == user.id)
+    user_out = UserOut.model_validate(user)
+    user_out.profile = ProfileOut.model_validate(profile) if profile else None
+    user_out.candidate_profile = CandidateProfileOut.model_validate(candidate_profile) if candidate_profile else None
+    return user_out
+
+@router.get("/{target_id}/profile", response_model=UserOut)
+async def get_other_user_profile(target_id: UUID, current_user: User = Depends(get_current_user)):
+    target_user = await User.find_one(User.id == target_id)
+    if not target_user:
+        raise HTTPException(status_code=404, detail="User not found")
+        
+    profile = await get_profile_by_user(target_user)
+    candidate_profile = await CandidateProfile.find_one(CandidateProfile.user_id == target_id)
+    
+    user_out = UserOut.model_validate(target_user)
+    user_out.profile = ProfileOut.model_validate(profile) if profile else None
+    user_out.candidate_profile = CandidateProfileOut.model_validate(candidate_profile) if candidate_profile else None
+    return user_out
 
 @router.put("/me/settings", response_model=UserOut)
 async def update_settings(
@@ -50,20 +63,18 @@ async def update_settings(
         request=request
     )
     
-    profile = await Profile.find_one(Profile.user_id == user.id)
-    return UserOut(
-        id=user.id,
-        email=user.email,
-        role=user.role,
-        marketing_consent_timestamp=user.marketing_consent_timestamp,
-        profile=ProfileOut.model_validate(profile) if profile else None,
-    )
+    profile = await get_profile_by_user(user)
+    candidate_profile = await CandidateProfile.find_one(CandidateProfile.user_id == user.id)
+    user_out = UserOut.model_validate(user)
+    user_out.profile = ProfileOut.model_validate(profile) if profile else None
+    user_out.candidate_profile = CandidateProfileOut.model_validate(candidate_profile) if candidate_profile else None
+    return user_out
 
 @router.delete("/me/gdpr/delete")
 async def delete_my_data(user: User = Depends(get_current_user)):
     """GDPR Requirement: Right to be forgotten"""
-    # Delete profile
-    profile = await Profile.find_one(Profile.user_id == user.id)
+    # Delete specialized profile
+    profile = await get_profile_by_user(user)
     if profile: await profile.delete()
     # Delete user
     await user.delete()
@@ -72,7 +83,7 @@ async def delete_my_data(user: User = Depends(get_current_user)):
 @router.get("/me/gdpr/export")
 async def export_my_data(user: User = Depends(get_current_user)):
     """GDPR Requirement: Right to data portability"""
-    profile = await Profile.find_one(Profile.user_id == user.id)
+    profile = await get_profile_by_user(user)
     return {
         "user_info": {
             "id": str(user.id),
@@ -89,15 +100,39 @@ async def update_profile(
     request: Request,
     user: User = Depends(get_current_user),
 ):
-    profile = await Profile.find_one(Profile.user_id == user.id)
-    if not profile:
-        raise HTTPException(status_code=404, detail="Profile not found")
+    profile = await get_profile_by_user(user)
+    if not profile or type(profile) == Profile:
+        # Check for legacy Profile to migrate data
+        legacy_profile = await Profile.find_one(Profile.user_id == user.id)
+        
+        profile_data = {"user_id": user.id}
+        if legacy_profile:
+            # Inherit common fields from legacy
+            common_fields = ["full_name", "last_name", "headline", "avatar_url", "location", "skills", "bio", "mobile", "linkedin_url", "portfolio_url", "resume_url", "resume_name"]
+            for field in common_fields:
+                val = getattr(legacy_profile, field, None)
+                if val is not None:
+                    profile_data[field] = val
+
+        if user.role == AppRole.student:
+            profile = StudentProfile(**profile_data)
+        elif user.role == AppRole.jobseeker:
+            profile = JobSeekerProfile(**profile_data)
+        elif user.role == AppRole.hr:
+            profile = HRProfile(**profile_data)
+        
+        if profile:
+            await profile.insert()
+
+        else:
+            raise HTTPException(status_code=404, detail="Profile not found")
 
     update_data = data.model_dump(exclude_unset=True)
     if update_data:
         # Update fields
         for key, value in update_data.items():
-            setattr(profile, key, value)
+            if hasattr(profile, key):
+                setattr(profile, key, value)
         await profile.save()
         
         await log_action(
@@ -115,7 +150,7 @@ async def upload_resume(
     file: UploadFile = File(...),
     user: User = Depends(get_current_user)
 ):
-    profile = await Profile.find_one(Profile.user_id == user.id)
+    profile = await get_profile_by_user(user)
     if not profile:
         raise HTTPException(status_code=404, detail="Profile not found")
 
@@ -229,6 +264,8 @@ async def upload_resume(
         "resume_url": profile.resume_url,
         "resume_name": profile.resume_name,
         "updated_fields": updated_fields,
+        "parse_method": parsed.get("parse_method", "regex"),
+        "parse_warning": parsed.get("error"),   # e.g. "scanned PDF, could not read"
         "parsed_skills": profile.skills,
         "parsed_experience_years": profile.experience_years,
         "parsed_education": profile.education,
@@ -251,16 +288,15 @@ async def list_users(user: User = Depends(get_current_user)):
         raise HTTPException(status_code=403, detail="Not authorized")
     
     all_users = await User.find_all().to_list()
-    res = []
+    # Enrich users with profiles
+    results = []
     for u in all_users:
-        profile = await Profile.find_one(Profile.user_id == u.id)
-        res.append(UserOut(
-            id=u.id,
-            email=u.email,
-            role=u.role,
-            profile=ProfileOut.model_validate(profile) if profile else None
-        ))
-    return res
+        profile = await get_profile_by_user(u)
+        user_out = UserOut.model_validate(u)
+        user_out.profile = ProfileOut.model_validate(profile) if profile else None
+        results.append(user_out)
+    
+    return results
 
 @router.delete("/{user_id}")
 async def delete_user(user_id: str, request: Request, user: User = Depends(get_current_user)):
@@ -276,7 +312,7 @@ async def delete_user(user_id: str, request: Request, user: User = Depends(get_c
         raise HTTPException(status_code=400, detail="Cannot delete yourself")
         
     await target_user.delete()
-    profile = await Profile.find_one(Profile.user_id == target_id)
+    profile = await get_profile_by_user(target_user)
     if profile:
         await profile.delete()
         

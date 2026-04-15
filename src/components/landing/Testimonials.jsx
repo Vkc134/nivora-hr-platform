@@ -5,7 +5,7 @@ const testimonials = [
     {
         name: "Priya Sharma",
         role: "Software Engineer",
-        company: "Hired via Career Compass AI",
+        company: "Hired via Nexzibyte",
         avatar: "PS",
         avatarColor: "bg-purple-500",
         rating: 5,
@@ -18,7 +18,7 @@ const testimonials = [
         avatar: "RM",
         avatarColor: "bg-primary",
         rating: 5,
-        text: "Career Compass AI's skill gap analysis showed me exactly what certifications I needed. After completing the recommended courses, I got promoted within 4 months. Absolutely worth it.",
+        text: "Nexzibyte's skill gap analysis showed me exactly what certifications I needed. After completing the recommended courses, I got promoted within 4 months. Absolutely worth it.",
         featured: true,
     },
     {
@@ -46,7 +46,7 @@ const testimonials = [
         avatar: "SI",
         avatarColor: "bg-rose-500",
         rating: 5,
-        text: "As a fresh MBA graduate with no tech background, I was overwhelmed. Career Compass AI's learning paths and mentoring resources helped me pivot into marketing tech successfully.",
+        text: "As a fresh MBA graduate with no tech background, I was overwhelmed. Nexzibyte's learning paths and mentoring resources helped me pivot into marketing tech successfully.",
     },
     {
         name: "Arjun Das",
@@ -84,7 +84,7 @@ export function Testimonials() {
                         <span className="text-gradient-ai">Professionals</span>
                     </h2>
                     <p className="text-lg text-muted-foreground">
-                        Join thousands of job seekers and recruiters who have transformed their careers with Career Compass AI.
+                        Join thousands of job seekers and recruiters who have transformed their careers with Nexzibyte.
                     </p>
                 </div>
 

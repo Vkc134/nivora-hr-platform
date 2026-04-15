@@ -1,5 +1,5 @@
 """
-AI Match Score Engine — Career Compass
+AI Match Score Engine — Nexzibyte
 =======================================
 Pure calculation service. No DB writes. No external APIs. No ML libraries.
 Designed to be completely fail-safe: always returns an int 0–100, never raises.
@@ -12,25 +12,59 @@ Weights:
     Profile Completeness 10%
 """
 
-from __future__ import annotations
-
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Union, Any
 
 if TYPE_CHECKING:
     from app.models import Profile, Job
+
+
+def _get_val(obj: Any, key: str, default: Any = None) -> Any:
+    """Helper to access both Beanie models and raw dictionaries."""
+    if obj is None:
+        return default
+    if isinstance(obj, dict):
+        return obj.get(key, default)
+    return getattr(obj, key, default)
+
+
+# --------------------------------------------------------------------------- #
+#  Constants & Mappings                                                        #
+# --------------------------------------------------------------------------- #
+
+SKILL_SYNONYMS = {
+    "reactjs": "react",
+    "react.js": "react",
+    "nodejs": "node",
+    "node.js": "node",
+    "nextjs": "next.js",
+    "next.js": "next.js",
+    "vuejs": "vue",
+    "vue.js": "vue",
+    "postgresql": "postgres",
+    "mongodb": "mongo",
+    "aws": "amazon web services",
+    "gcp": "google cloud",
+    "javascript": "js",
+    "typescript": "ts",
+    "python3": "python",
+}
+
+def _normalize_skill(skill: str) -> str:
+    s = skill.lower().strip()
+    return SKILL_SYNONYMS.get(s, s)
 
 
 # --------------------------------------------------------------------------- #
 #  Public API                                                                  #
 # --------------------------------------------------------------------------- #
 
-def calculate_ai_match_score(profile: "Profile | None", job: "Job | None") -> int:
+def calculate_ai_match_score(profile: Union["Profile", dict, None], job: "Job | None") -> int:
     """
     Return an integer 0–100 representing how well a candidate's profile
     matches a job posting.
 
     Always returns a safe integer. Never raises.
-    Works synchronously — call from async endpoints without await.
+    Supports both Profile Beanie documents and raw dictionaries.
     """
     try:
         if profile is None or job is None:
@@ -60,34 +94,40 @@ def calculate_ai_match_score(profile: "Profile | None", job: "Job | None") -> in
 #  Component Scorers                                                           #
 # --------------------------------------------------------------------------- #
 
-def _skills_score(profile: "Profile", job: "Job") -> float:
+def _skills_score(profile: Union["Profile", dict], job: "Job") -> float:
     """Up to 50 points — Jaccard-style overlap between profile & job skills."""
-    profile_skills = {s.lower().strip() for s in (profile.skills or []) if s}
-    job_skills     = {s.lower().strip() for s in (job.skills or []) if s}
+    skills = _get_val(profile, "skills") or []
+    profile_skills = {_normalize_skill(s) for s in skills if s}
+    job_skills     = {_normalize_skill(s) for s in (job.skills or []) if s}
 
     if not job_skills:
         return 25.0  # no job skills specified — give neutral 50 % of 50
 
-    matched = len(profile_skills & job_skills)
-    ratio   = matched / len(job_skills)
-
-    # Bonus: partial substring matches (e.g., "react" ↔ "reactjs")
-    partial_bonus = 0.0
+    # Strict Matches (intersection of normalized skills)
+    intersection = profile_skills & job_skills
+    matched_count = len(intersection)
+    
+    # Partial / Fuzzy Matches
     unmatched_job_skills = job_skills - profile_skills
+    fuzzy_matches = 0.0
+    
     for js in unmatched_job_skills:
         for ps in profile_skills:
+            # If one is a substring of another (e.g. "aws lambda" vs "aws")
             if js in ps or ps in js:
-                partial_bonus += 0.5
+                fuzzy_matches += 0.8  # Strong partial match
                 break
-    partial_ratio = min(partial_bonus / max(len(job_skills), 1), 0.3)
+    
+    effective_matched = matched_count + fuzzy_matches
+    ratio = min(effective_matched / len(job_skills), 1.0)
+    
+    # Weighting: 100% of skills = 50 pts, 50% of skills = 25 pts, etc.
+    return round(ratio * 50, 2)
 
-    effective_ratio = min(ratio + partial_ratio, 1.0)
-    return round(effective_ratio * 50, 2)
 
-
-def _experience_score(profile: "Profile", job: "Job") -> float:
+def _experience_score(profile: Union["Profile", dict], job: "Job") -> float:
     """Up to 20 points — candidate vs job experience band."""
-    exp = profile.experience_years or 0
+    exp = _get_val(profile, "experience_years") or 0
     exp_min = getattr(job, "experience_min", 0) or 0
     exp_max = getattr(job, "experience_max", 5) or 5
 
@@ -113,9 +153,9 @@ def _experience_score(profile: "Profile", job: "Job") -> float:
         return max(10.0, 20.0 - penalty)
 
 
-def _ctc_score(profile: "Profile", job: "Job") -> float:
+def _ctc_score(profile: Union["Profile", dict], job: "Job") -> float:
     """Up to 10 points — expected CTC vs job salary band."""
-    expected = profile.expected_ctc
+    expected = _get_val(profile, "expected_ctc")
     sal_min  = getattr(job, "salary_min", None)
     sal_max  = getattr(job, "salary_max", None)
 
@@ -139,9 +179,9 @@ def _ctc_score(profile: "Profile", job: "Job") -> float:
         return max(2.0, 10.0 - penalty)
 
 
-def _notice_score(profile: "Profile") -> float:
+def _notice_score(profile: Union["Profile", dict]) -> float:
     """Up to 10 points — immediate joiners are more attractive."""
-    notice = (profile.notice_period or "").lower().strip()
+    notice = (_get_val(profile, "notice_period") or "").lower().strip()
 
     NOTICE_MAP = {
         "immediate":  10.0,
@@ -172,19 +212,19 @@ def _notice_score(profile: "Profile") -> float:
     return 3.0  # long / non-standard notice
 
 
-def _completeness_score(profile: "Profile") -> float:
+def _completeness_score(profile: Union["Profile", dict]) -> float:
     """Up to 10 points — reward complete profiles."""
     score = 0.0
 
-    if profile.skills:
+    if _get_val(profile, "skills"):
         score += 3.0
-    if profile.bio:
+    if _get_val(profile, "bio"):
         score += 2.0
-    if profile.education:
+    if _get_val(profile, "education"):
         score += 2.0
-    if profile.projects or profile.certifications:
+    if _get_val(profile, "projects") or _get_val(profile, "certifications"):
         score += 2.0
-    if profile.resume_url:
+    if _get_val(profile, "resume_url"):
         score += 1.0
 
     return score

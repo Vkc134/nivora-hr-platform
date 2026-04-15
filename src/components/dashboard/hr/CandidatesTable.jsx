@@ -48,14 +48,16 @@ import { toast } from "sonner";
 import { CandidateDetailView } from "./CandidateDetailView";
 import { ResumePreviewModal } from "./ResumePreviewModal";
 import { Download, ScanEye } from "lucide-react";
+import { InterviewScheduler } from "./InterviewScheduler";
+import { OfferLetterComposer } from "./OfferLetterComposer";
 
 const stageConfig = {
-  new: { label: "New", className: "bg-blue-500/10 text-blue-500 border-blue-500/20" },
+  new: { label: "Shortlisted", className: "bg-blue-500/10 text-blue-500 border-blue-500/20" },
   screening: { label: "Screening", className: "bg-purple-500/10 text-purple-500 border-purple-500/20" },
-  interview: { label: "Interview", className: "bg-amber-500/10 text-amber-500 border-amber-500/20" },
-  offer: { label: "Offer", className: "bg-teal-500/10 text-teal-500 border-teal-500/20" },
+  interview: { label: "Interviewing", className: "bg-indigo-500/10 text-indigo-500 border-indigo-500/20" },
+  offer: { label: "Offer Sent", className: "bg-teal-500/10 text-teal-500 border-teal-500/20" },
   hired: { label: "Hired", className: "bg-emerald-500/10 text-emerald-500 border-emerald-500/20" },
-  rejected: { label: "Rejected", className: "bg-muted text-muted-foreground border-border" },
+  rejected: { label: "Rejected", className: "bg-rose-500/10 text-rose-500 border-rose-500/20" },
   applied: { label: "Applied", className: "bg-blue-500/10 text-blue-500 border-blue-500/20" },
   pending_admin_review: { label: "Pending Review", className: "bg-amber-500/10 text-amber-500 border-amber-500/20" }
 };
@@ -71,6 +73,9 @@ export function CandidatesTable({ searchQuery = "" }) {
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewCandidate, setPreviewCandidate] = useState(null);
   const [pendingCount, setPendingCount] = useState(0);
+  const [schedulingAppId, setSchedulingAppId] = useState(null);
+  const [offeringAppId, setOfferingAppId] = useState(null);
+  const [offeringCandidateId, setOfferingCandidateId] = useState(null);
 
   // Pagination & Filtering State
   const [currentPage, setCurrentPage] = useState(1);
@@ -105,6 +110,9 @@ export function CandidatesTable({ searchQuery = "" }) {
         currentCtc: app.current_ctc,
         expectedCtc: app.expected_ctc,
         currentCompany: app.current_company,
+        coverLetter: app.cover_letter,
+        colleagueAlreadyUnlocked: app.colleague_already_unlocked || false,
+        colleagueJobTitle: app.colleague_job_title || null,
       }));
       setCandidates(allCandidates);
 
@@ -353,13 +361,13 @@ export function CandidatesTable({ searchQuery = "" }) {
             <TableHeader>
               <TableRow className="bg-secondary/20 hover:bg-secondary/20 border-b border-border/50">
                 <TableHead className="w-16 px-6 text-center" />
-                <TableHead className="py-6 px-4 font-black text-[11px] uppercase tracking-[2px] text-muted-foreground">Candidate Identity</TableHead>
-                <TableHead className="py-6 font-black text-[11px] uppercase tracking-[2px] text-muted-foreground">Target Position</TableHead>
-                <TableHead className="py-6 font-black text-[11px] uppercase tracking-[2px] text-muted-foreground">Lifecycle</TableHead>
+                <TableHead className="py-6 px-4 font-black text-[11px] uppercase tracking-[2px] text-muted-foreground">Candidate</TableHead>
+                <TableHead className="py-6 font-black text-[11px] uppercase tracking-[2px] text-muted-foreground">Position</TableHead>
+                <TableHead className="py-6 font-black text-[11px] uppercase tracking-[2px] text-muted-foreground">Stage</TableHead>
                 <TableHead className="py-6 text-center font-black text-[11px] uppercase tracking-[2px] text-muted-foreground">AI Match</TableHead>
-                <TableHead className="py-6 font-black text-[11px] uppercase tracking-[2px] text-muted-foreground">Expertise Tags</TableHead>
+                <TableHead className="py-6 font-black text-[11px] uppercase tracking-[2px] text-muted-foreground">Skills</TableHead>
                 <TableHead className="py-6 font-black text-[11px] uppercase tracking-[2px] text-muted-foreground">Applied</TableHead>
-                <TableHead className="py-6 font-black text-[11px] uppercase tracking-[2px] text-muted-foreground">Asset Intelligence</TableHead>
+                <TableHead className="py-6 font-black text-[11px] uppercase tracking-[2px] text-muted-foreground">Resume</TableHead>
                 <TableHead className="py-6 px-8 text-right font-black text-[11px] uppercase tracking-[2px] text-muted-foreground">Actions</TableHead>
               </TableRow>
             </TableHeader>
@@ -457,6 +465,14 @@ export function CandidatesTable({ searchQuery = "" }) {
                       </div>
                     </TableCell>
                     <TableCell className="py-5" onClick={(e) => e.stopPropagation()}>
+                      {/* Colleague notice — inform but no free access */}
+                      {candidate.colleagueAlreadyUnlocked && !candidate.resumeUnlocked && (
+                        <div className="mb-2 px-3 py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center gap-2">
+                          <span className="text-[9px] font-black uppercase tracking-widest text-amber-600">
+                            Colleague viewed for {candidate.colleagueJobTitle || "another role"}
+                          </span>
+                        </div>
+                      )}
                       {candidate.resumeUnlocked ? (
                         <div className="flex items-center gap-2">
                           <Button
@@ -466,7 +482,7 @@ export function CandidatesTable({ searchQuery = "" }) {
                             onClick={(e) => handleViewResume(candidate, e)}
                           >
                             <ScanEye className="w-4 h-4" />
-                            Visualize
+                            Preview
                           </Button>
                           <Button
                             variant="ghost"
@@ -516,33 +532,48 @@ export function CandidatesTable({ searchQuery = "" }) {
                             <div className="w-8 h-8 rounded-lg bg-secondary flex items-center justify-center">
                               <Eye className="w-4 h-4" />
                             </div>
-                            Full Profile Analysis
+                            View Profile
                           </DropdownMenuItem>
                           <DropdownMenuSeparator className="my-2 bg-border/50" />
                           <DropdownMenuItem className="cursor-pointer rounded-xl py-3 px-4 font-bold text-xs uppercase tracking-wider gap-3" onSelect={() => updateStatus(candidate.id, "screening")}>
                             <div className="w-8 h-8 rounded-lg bg-purple-500/10 flex items-center justify-center">
                               <Search className="w-4 h-4 text-purple-500" />
                             </div>
-                            Initiate Screening
+                            Move to Screening
                           </DropdownMenuItem>
                           <DropdownMenuItem className="cursor-pointer rounded-xl py-3 px-4 font-bold text-xs uppercase tracking-wider gap-3" onSelect={() => updateStatus(candidate.id, "interview")}>
                             <div className="w-8 h-8 rounded-lg bg-amber-500/10 flex items-center justify-center">
                               <Calendar className="w-4 h-4 text-amber-500" />
                             </div>
-                            Schedule Session
+                            Move to Interview
+                          </DropdownMenuItem>
+                          <DropdownMenuItem className="cursor-pointer rounded-xl py-3 px-4 font-bold text-xs uppercase tracking-wider gap-3" onSelect={() => setSchedulingAppId(candidate.id)}>
+                            <div className="w-8 h-8 rounded-lg bg-blue-500/10 flex items-center justify-center">
+                              <Calendar className="w-4 h-4 text-blue-500" />
+                            </div>
+                            Schedule Interview
+                          </DropdownMenuItem>
+                          <DropdownMenuItem className="cursor-pointer rounded-xl py-3 px-4 font-bold text-xs uppercase tracking-wider gap-3" onSelect={() => {
+                            setOfferingAppId(candidate.id);
+                            setOfferingCandidateId(candidate.user_id);
+                          }}>
+                            <div className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center">
+                              <Zap className="w-4 h-4 text-emerald-500" />
+                            </div>
+                            Send Offer Letter
                           </DropdownMenuItem>
                           <DropdownMenuSeparator className="my-2 bg-border/50" />
                           <DropdownMenuItem className="cursor-pointer rounded-xl py-3 px-4 font-bold text-xs uppercase tracking-wider gap-3 text-emerald-600 focus:text-emerald-600" onSelect={() => updateStatus(candidate.id, "hired")}>
                             <div className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center">
                               <UserCheck className="w-4 h-4" />
                             </div>
-                            Confirm Acquisition
+                            Mark as Hired
                           </DropdownMenuItem>
                           <DropdownMenuItem className="cursor-pointer rounded-xl py-3 px-4 font-bold text-xs uppercase tracking-wider gap-3 text-destructive focus:text-destructive" onSelect={() => updateStatus(candidate.id, "rejected")}>
                             <div className="w-8 h-8 rounded-lg bg-destructive/10 flex items-center justify-center">
                               <UserX className="w-4 h-4" />
                             </div>
-                            Decline Interest
+                            Mark as Rejected
                           </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
@@ -604,6 +635,29 @@ export function CandidatesTable({ searchQuery = "" }) {
         applicationId={previewCandidate?.id}
         candidateName={previewCandidate?.name}
       />
+      {schedulingAppId && (
+        <InterviewScheduler 
+            applicationId={schedulingAppId} 
+            onSuccess={() => {
+                setSchedulingAppId(null);
+                fetchCandidates();
+            }}
+            open={!!schedulingAppId}
+            onOpenChange={(open) => !open && setSchedulingAppId(null)}
+        />
+      )}
+      {offeringAppId && (
+        <OfferLetterComposer
+            applicationId={offeringAppId}
+            candidateId={offeringCandidateId}
+            onSuccess={() => {
+                setOfferingAppId(null);
+                fetchCandidates();
+            }}
+            open={!!offeringAppId}
+            onOpenChange={(open) => !open && setOfferingAppId(null)}
+        />
+      )}
     </>
   );
 }

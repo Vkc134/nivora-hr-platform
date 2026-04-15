@@ -1,0 +1,355 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800;900&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* ── AIHR-inspired Light Mode ── */
+    --background: 214 50% 97%;
+    --foreground: 218 61% 10%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 218 61% 10%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 218 61% 10%;
+
+    /* Primary — Amber/Orange (AIHR CTA) */
+    --primary: 38 91% 52%;
+    --primary-foreground: 218 61% 8%;
+
+    /* Secondary — Light navy tint */
+    --secondary: 214 40% 92%;
+    --secondary-foreground: 218 61% 15%;
+
+    /* Muted */
+    --muted: 214 35% 93%;
+    --muted-foreground: 214 28% 45%;
+
+    /* Accent — Teal/Cyan (AIHR highlight) */
+    --accent: 173 100% 38%;
+    --accent-foreground: 218 61% 8%;
+
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 100%;
+
+    --success: 142 71% 40%;
+    --success-foreground: 0 0% 100%;
+
+    --warning: 38 91% 52%;
+    --warning-foreground: 218 61% 8%;
+
+    --border: 214 35% 85%;
+    --input: 214 35% 88%;
+    --ring: 38 91% 52%;
+
+    --radius: 0.65rem;
+
+    /* Role colors */
+    --role-student: 262 83% 58%;
+    --role-jobseeker: 38 91% 52%;
+    --role-hr: 173 100% 38%;
+    --role-admin: 214 28% 45%;
+
+    /* Sidebar — light */
+    --sidebar-background: 218 50% 96%;
+    --sidebar-foreground: 214 28% 40%;
+    --sidebar-primary: 38 91% 52%;
+    --sidebar-primary-foreground: 218 61% 8%;
+    --sidebar-accent: 214 35% 90%;
+    --sidebar-accent-foreground: 38 91% 42%;
+    --sidebar-border: 214 35% 85%;
+    --sidebar-ring: 38 91% 52%;
+  }
+
+  .dark {
+    /* ── AIHR Deep Navy Dark Mode ── */
+    --background: 218 61% 8%;       /* #0A1628 — deep navy */
+    --foreground: 210 40% 96%;      /* near-white */
+
+    --card: 217 55% 11%;            /* #0D1B2E — card surface */
+    --card-foreground: 210 35% 92%;
+
+    --popover: 217 55% 11%;
+    --popover-foreground: 210 35% 92%;
+
+    /* Primary — Amber (AIHR #F5A623) */
+    --primary: 38 91% 55%;
+    --primary-foreground: 218 61% 8%;
+
+    /* Secondary — slightly lighter navy */
+    --secondary: 217 48% 16%;
+    --secondary-foreground: 210 35% 88%;
+
+    /* Muted */
+    --muted: 217 48% 15%;
+    --muted-foreground: 212 28% 58%;
+
+    /* Accent — Teal/Cyan (AIHR "Faster" green) */
+    --accent: 173 100% 42%;
+    --accent-foreground: 218 61% 8%;
+
+    --destructive: 0 72% 55%;
+    --destructive-foreground: 0 0% 100%;
+
+    --success: 142 71% 45%;
+    --success-foreground: 218 61% 8%;
+
+    --warning: 38 91% 55%;
+    --warning-foreground: 218 61% 8%;
+
+    --border: 214 45% 18%;          /* navy border #1B3054 */
+    --input: 214 45% 18%;
+    --ring: 38 91% 55%;
+
+    /* Sidebar — darkest navy #070E1D */
+    --sidebar-background: 222 62% 6%;
+    --sidebar-foreground: 212 28% 58%;
+    --sidebar-primary: 38 91% 55%;
+    --sidebar-primary-foreground: 218 61% 8%;
+    --sidebar-accent: 217 48% 14%;
+    --sidebar-accent-foreground: 38 91% 60%;
+    --sidebar-border: 214 45% 15%;
+    --sidebar-ring: 38 91% 55%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased transition-colors duration-300;
+    font-family: 'Inter', system-ui, sans-serif;
+    overflow-x: hidden;
+  }
+
+  /* AIHR-style dot grid background on dark mode */
+  .dark body {
+    background-image: radial-gradient(circle, hsl(214 45% 22% / 0.5) 1px, transparent 1px);
+    background-size: 32px 32px;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  }
+}
+
+@layer components {
+
+  .text-highlight {
+    @apply text-primary font-semibold;
+  }
+
+  /* AIHR-style amber gradient button */
+  .bg-gradient-ai {
+    @apply bg-primary text-primary-foreground hover:brightness-110 transition-all duration-200;
+  }
+
+  /* AIHR teal accent text gradient */
+  .text-gradient-ai {
+    @apply bg-clip-text text-transparent;
+    background-image: linear-gradient(135deg, hsl(38 91% 55%), hsl(173 100% 42%));
+  }
+
+  /* AIHR-style amber glow text for hero highlights */
+  .text-gradient-amber {
+    @apply bg-clip-text text-transparent;
+    background-image: linear-gradient(135deg, hsl(38 91% 60%), hsl(32 95% 50%));
+  }
+
+  /* Teal highlight (like "Faster" in AIHR) */
+  .text-gradient-teal {
+    @apply bg-clip-text text-transparent;
+    background-image: linear-gradient(135deg, hsl(173 100% 50%), hsl(185 100% 42%));
+  }
+
+  /* Subtle Background */
+  .bg-secondary-subtle {
+    @apply bg-secondary/50;
+  }
+
+  /* AIHR-style navy card */
+  .content-card {
+    @apply rounded-xl border border-border bg-card shadow-sm transition-all duration-200 hover:shadow-md hover:border-primary/20;
+  }
+
+  /* Role Badges */
+  .role-badge {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border;
+  }
+
+  .role-student {
+    @apply bg-purple-500/10 text-purple-400 border-purple-500/20 dark:bg-purple-500/10 dark:text-purple-400;
+  }
+
+  .role-jobseeker {
+    @apply bg-primary/10 text-primary border-primary/20;
+  }
+
+  .role-hr {
+    @apply bg-accent/10 text-accent border-accent/20;
+  }
+
+  .role-admin {
+    @apply bg-muted text-muted-foreground border-border;
+  }
+
+  /* Hover lift */
+  .hover-lift {
+    @apply transition-all duration-200 ease-out;
+  }
+  .hover-lift:hover {
+    @apply -translate-y-0.5 shadow-md;
+  }
+
+  /* Skill Badge */
+  .skill-badge {
+    @apply px-2.5 py-1 rounded-md text-xs font-medium bg-secondary text-secondary-foreground border border-border;
+  }
+
+  /* Status */
+  .status-active {
+    @apply bg-accent/10 text-accent border-accent/20;
+  }
+  .status-pending {
+    @apply bg-primary/10 text-primary border-primary/20;
+  }
+  .status-closed {
+    @apply bg-muted text-muted-foreground border-border;
+  }
+
+  /* AIHR-style glowing pill badge (like "AI-Powered HR Platform — Now Live") */
+  .badge-glow {
+    @apply inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-bold border;
+    border-color: hsl(38 91% 55% / 0.4);
+    background: hsl(38 91% 55% / 0.08);
+    color: hsl(38 91% 65%);
+  }
+  .dark .badge-glow {
+    border-color: hsl(38 91% 55% / 0.35);
+    background: hsl(38 91% 55% / 0.1);
+  }
+
+  /* Table */
+  .table-responsive {
+    @apply w-full overflow-x-auto;
+  }
+
+  /* Page */
+  .page-section {
+    @apply space-y-6;
+  }
+  .page-title {
+    @apply text-2xl font-bold tracking-tight text-foreground;
+  }
+  .section-title {
+    @apply text-lg font-semibold tracking-tight text-foreground;
+  }
+
+  /* Stat Card */
+  .stat-card {
+    @apply rounded-xl border border-border bg-card p-6 shadow-sm transition-all duration-200 hover:shadow-md hover:border-primary/20;
+  }
+
+  /* Focus ring */
+  *:focus-visible {
+    @apply outline-none ring-2 ring-primary/30 ring-offset-2 ring-offset-background;
+  }
+
+  /* Form */
+  .form-grid {
+    @apply grid gap-4 sm:grid-cols-2;
+  }
+  .card-grid {
+    @apply grid gap-4 grid-cols-1 sm:grid-cols-2 xl:grid-cols-4;
+  }
+  .card-grid-3 {
+    @apply grid gap-6 grid-cols-1 md:grid-cols-3;
+  }
+}
+
+@layer utilities {
+
+  /* Animation Delays */
+  .animation-delay-150 { animation-delay: 150ms; }
+  .animation-delay-300 { animation-delay: 300ms; }
+  .animation-delay-500 { animation-delay: 500ms; }
+
+  /* Fade In Up */
+  @keyframes fade-in-up {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0);    }
+  }
+  .animate-fade-in-up {
+    animation: fade-in-up 0.6s ease-out forwards;
+  }
+
+  /* Float */
+  @keyframes float {
+    0%, 100% { transform: translateY(0);    }
+    50%       { transform: translateY(-10px); }
+  }
+  .animate-float {
+    animation: float 3s ease-in-out infinite;
+  }
+
+  /* Pulse Subtle */
+  @keyframes pulse-subtle {
+    0%, 100% { opacity: 1;   }
+    50%       { opacity: 0.7; }
+  }
+  .animate-pulse-subtle {
+    animation: pulse-subtle 2s ease-in-out infinite;
+  }
+
+  /* Shimmer */
+  @keyframes shimmer {
+    0%   { background-position: -200% 0; }
+    100% { background-position:  200% 0; }
+  }
+  .animate-shimmer {
+    background: linear-gradient(90deg,
+      hsl(var(--muted)) 0%,
+      hsl(var(--background)) 50%,
+      hsl(var(--muted)) 100%);
+    background-size: 200% 100%;
+    animation: shimmer 1.5s infinite;
+  }
+
+  /* AIHR amber glow pulse */
+  @keyframes glow-pulse {
+    0%, 100% { box-shadow: 0 0 24px -4px hsl(38 91% 55% / 0.4); }
+    50%       { box-shadow: 0 0 40px -4px hsl(38 91% 55% / 0.7); }
+  }
+  .animate-glow-pulse {
+    animation: glow-pulse 2.5s ease-in-out infinite;
+  }
+
+  /* Custom Scrollbar — amber tinted */
+  .custom-scrollbar::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  .custom-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    background: hsl(38 91% 55% / 0.35);
+    border-radius: 10px;
+    transition: background 0.2s ease;
+  }
+  .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: hsl(38 91% 55% / 0.6);
+  }
+  .custom-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(38 91% 55% / 0.35) transparent;
+  }
+}

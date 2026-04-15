@@ -1,6 +1,6 @@
-# Career Compass AI - Platform Control Center
+# Nexzibyte - Platform Control Center
 
-Career Compass AI is an intelligent, high-performance career navigation platform designed to bridge the gap between education and employment. Powered by next-gen neural matching, the ecosystem connects students, job seekers, and recruiters on a unified intelligence layer.
+Nexzibyte is an intelligent, high-performance career navigation platform designed to bridge the gap between education and employment. Powered by next-gen neural matching, the ecosystem connects students, job seekers, and recruiters on a unified intelligence layer.
 
 ## Project Structure
 

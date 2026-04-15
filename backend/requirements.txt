@@ -16,3 +16,8 @@ beautifulsoup4==4.12.3
 requests==2.31.0
 aiohttp==3.9.3
 apscheduler
+python-docx
+docx2pdf
+pdfplumber
+pdfminer.six
+httpx==0.28.1

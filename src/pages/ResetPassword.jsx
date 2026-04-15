@@ -80,6 +80,7 @@ const ResetPassword = () => {
                                     id="password"
                                     type="password"
                                     placeholder="••••••••"
+                                    autoComplete="new-password"
                                     value={password}
                                     onChange={(e) => setPassword(e.target.value)}
                                     required
@@ -92,6 +93,7 @@ const ResetPassword = () => {
                                     id="confirmPassword"
                                     type="password"
                                     placeholder="••••••••"
+                                    autoComplete="new-password"
                                     value={confirmPassword}
                                     onChange={(e) => setConfirmPassword(e.target.value)}
                                     required

@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import List, Optional
 from uuid import UUID
 from datetime import datetime
@@ -10,19 +10,22 @@ class MaskedApplicationOut(BaseModel):
     job_id: UUID
     user_id: UUID
     status: str
-    match_score: Optional[int] = None
-    created_at: datetime
+    match_score: Optional[int] = 0
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+    cover_letter: Optional[str] = None
+    colleague_already_unlocked: bool = False
+    colleague_job_title: Optional[str] = None
 
-    # Access Control Fields
-    resume_requested_by_hr: bool
-    resume_unlocked_by_admin: bool
-    contact_unlocked: bool
+    # Access Control Fields - Made robust for legacy data
+    resume_requested_by_hr: bool = False
+    resume_unlocked_by_admin: bool = False
+    contact_unlocked: bool = False
     unlock_requested_at: Optional[datetime] = None
 
-    # Masked/Conditional Fields (PII)
-    candidate_name: str
-    candidate_email: str
-    candidate_phone: str
+    # Masked/Conditional Fields (PII) - Made optional for robustness
+    candidate_name: Optional[str] = "Candidate"
+    candidate_email: Optional[str] = "Hidden"
+    candidate_phone: Optional[str] = "Hidden"
     resume_url: Optional[str] = None
 
     # Profile fields for HR evaluation (non-PII)
@@ -47,19 +50,20 @@ class MaskedCandidateDetailOut(BaseModel):
     job_id: UUID
     user_id: UUID
     status: str
-    match_score: Optional[int] = None
-    created_at: datetime
+    match_score: Optional[int] = 0
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+    cover_letter: Optional[str] = None
 
     # Access Control
-    resume_requested_by_hr: bool
-    resume_unlocked_by_admin: bool
-    contact_unlocked: bool
+    resume_requested_by_hr: bool = False
+    resume_unlocked_by_admin: bool = False
+    contact_unlocked: bool = False
     unlock_requested_at: Optional[datetime] = None
 
     # Masked PII
-    candidate_name: str
-    candidate_email: str
-    candidate_phone: str
+    candidate_name: Optional[str] = "Candidate"
+    candidate_email: Optional[str] = "Hidden"
+    candidate_phone: Optional[str] = "Hidden"
     resume_url: Optional[str] = None
 
     # Profile Data (non-PII, safe for HR)

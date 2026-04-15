@@ -44,7 +44,9 @@ export function WebinarDialog({ open, onOpenChange, webinar, onSuccess }) {
         meeting_link: "",
         certificate_enabled: false,
         status: "draft",
-        banner_image_url: ""
+        banner_image_url: "",
+        thumbnail_url: "",
+        video_url: ""
     });
 
     useEffect(() => {
@@ -74,7 +76,9 @@ export function WebinarDialog({ open, onOpenChange, webinar, onSuccess }) {
                 meeting_link: "",
                 certificate_enabled: false,
                 status: "draft",
-                banner_image_url: ""
+                banner_image_url: "",
+                thumbnail_url: "",
+                video_url: ""
             });
         }
     }, [webinar, open]);
@@ -88,6 +92,8 @@ export function WebinarDialog({ open, onOpenChange, webinar, onSuccess }) {
             const cleanedData = { ...formData };
             if (!cleanedData.registration_deadline) cleanedData.registration_deadline = null;
             if (!cleanedData.banner_image_url) cleanedData.banner_image_url = null;
+            if (!cleanedData.thumbnail_url) cleanedData.thumbnail_url = null;
+            if (!cleanedData.video_url) cleanedData.video_url = null;
             if (!cleanedData.meeting_link) cleanedData.meeting_link = null;
             if (cleanedData.max_capacity === "" || cleanedData.max_capacity === 0) cleanedData.max_capacity = null;
 
@@ -119,16 +125,16 @@ export function WebinarDialog({ open, onOpenChange, webinar, onSuccess }) {
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
-                    <DialogTitle>{isEdit ? "Edit Webinar" : "Create New Webinar"}</DialogTitle>
+                    <DialogTitle>{isEdit ? "Edit TechTalk" : "Create New TechTalk"}</DialogTitle>
                     <DialogDescription>
-                        Fill in the details for the webinar session.
+                        Fill in the details for the TechTalk session.
                     </DialogDescription>
                 </DialogHeader>
 
                 <form onSubmit={handleSubmit} className="space-y-6 pt-4">
                     <div className="grid grid-cols-2 gap-4">
                         <div className="col-span-2 space-y-2">
-                            <Label htmlFor="title">Webinar Title *</Label>
+                            <Label htmlFor="title">Tecktal Title *</Label>
                             <Input
                                 id="title"
                                 name="title"
@@ -160,7 +166,7 @@ export function WebinarDialog({ open, onOpenChange, webinar, onSuccess }) {
                                 onChange={handleChange}
                                 required
                                 className="min-h-[100px]"
-                                placeholder="Detailed agenda and info about the webinar"
+                                placeholder="Detailed agenda and info about the Tecktal"
                             />
                         </div>
 
@@ -302,6 +308,39 @@ export function WebinarDialog({ open, onOpenChange, webinar, onSuccess }) {
                             />
                         </div>
 
+                        <div className="space-y-2 col-span-2">
+                            <Label htmlFor="banner_image_url">Poster/Banner Image URL</Label>
+                            <Input
+                                id="banner_image_url"
+                                name="banner_image_url"
+                                value={formData.banner_image_url}
+                                onChange={handleChange}
+                                placeholder="https://image-url.com/poster.jpg"
+                            />
+                        </div>
+
+                        <div className="space-y-2 col-span-2">
+                            <Label htmlFor="video_url">Video URL (Watch Link / YouTube)</Label>
+                            <Input
+                                id="video_url"
+                                name="video_url"
+                                value={formData.video_url}
+                                onChange={handleChange}
+                                placeholder="https://youtube.com/watch?v=..."
+                            />
+                        </div>
+
+                        <div className="space-y-2 col-span-2">
+                            <Label htmlFor="thumbnail_url">Video Thumbnail URL (Optional)</Label>
+                            <Input
+                                id="thumbnail_url"
+                                name="thumbnail_url"
+                                value={formData.thumbnail_url}
+                                onChange={handleChange}
+                                placeholder="https://image-url.com/thumb.jpg"
+                            />
+                        </div>
+
                         <div className="flex items-center justify-between p-3 rounded-lg border bg-muted/30 col-span-2">
                             <div className="space-y-0.5">
                                 <Label>Issue Certificate</Label>
@@ -337,7 +376,7 @@ export function WebinarDialog({ open, onOpenChange, webinar, onSuccess }) {
                         </Button>
                         <Button type="submit" disabled={loading}>
                             {loading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-                            {isEdit ? "Update Webinar" : "Create Webinar"}
+                            {isEdit ? "Update Tecktal" : "Create Tecktal"}
                         </Button>
                     </DialogFooter>
                 </form>

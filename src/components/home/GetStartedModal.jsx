@@ -43,7 +43,7 @@ export function GetStartedModal() {
             <DialogContent className="sm:max-w-[440px] border-2">
                 <DialogHeader className="text-center pt-2">
                     <DialogTitle className="text-3xl font-display font-bold">
-                        Welcome to Career Compass AI
+                        Welcome to Nexzibyte
                     </DialogTitle>
                     <DialogDescription className="text-base pt-2">
                         Your journey to a successful career starts here. Choose your path to get started.

@@ -26,7 +26,7 @@ export function Footer() {
           {/* Brand column */}
           <div className="col-span-2">
             <Link to="/" className="inline-flex mb-5">
-              <img src={logo} alt="Career Compass AI" className="h-8 w-auto" />
+              <img src={logo} alt="Nexzibyte" className="h-8 w-auto" />
             </Link>
             <p className="text-muted-foreground text-sm leading-relaxed mb-6 max-w-xs">
               AI-powered career platform helping millions find their dream jobs and advance their professional journey.
@@ -69,7 +69,7 @@ export function Footer() {
         {/* Bottom bar */}
         <div className="pt-10 border-t border-border/50 flex flex-col sm:flex-row items-center justify-between gap-6">
           <p className="text-[11px] font-medium text-muted-foreground/60 tracking-tight">
-            © {new Date().getFullYear()} Career Compass AI by CloudPyIT. Scaled for performance.
+            © {new Date().getFullYear()} Nexzibyte by CloudPyIT. Scaled for performance.
           </p>
           <div className="flex items-center gap-6">
             <span className="text-[11px] font-medium text-muted-foreground/40 italic">Built for the future of work.</span>

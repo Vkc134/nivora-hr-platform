@@ -4,15 +4,18 @@ from dotenv import load_dotenv
 import os
 
 from app.models import (
-    User, Profile, Job, Application, Company, 
+    User, Profile, BaseProfile, StudentProfile, JobSeekerProfile, HRProfile, Job, Application, Company, 
     Webinar, WebinarRegistration, Project, ProjectTask, TaskSubmission, ApplicationNote, 
     Interview, Promotion, CMSPage, CMSAsset, 
-    LoginAttempt, ApiKey, AuditLog, DirectMessage, EmailLog,
-    Notification, NotificationPreference, NotificationLog
+    LoginAttempt, ApiKey, AuditLog, DirectMessage, EmailLog, EmailOTP, VerifiedEmail, OTPRequestLog,
+    Notification, NotificationPreference, NotificationLog,
+    ApplicationStageHistory, CandidateProfile, OrganizationUser, InterviewFeedback, CandidateAvailability, Resume, ScrapedJob,
+    InterviewSlot, OfferLetter, Conversation, ConversationMessage, Assessment, AssessmentSubmission
 )
 
 from app.models_image import ImageUploadLog
 from app.models_subscription import SubscriptionPlan, HRSubscription, SubscriptionUsage
+from app.resume_optimizer.models import ResumeOptimizerSession
 
 load_dotenv()
 
@@ -24,7 +27,11 @@ async def init_db():
         database=client.career_platform,
         document_models=[
             User,
+            BaseProfile,
             Profile,
+            StudentProfile,
+            JobSeekerProfile,
+            HRProfile,
             Job,
             Application,
             Company,
@@ -49,6 +56,23 @@ async def init_db():
             ImageUploadLog,
             SubscriptionPlan,
             HRSubscription,
-            SubscriptionUsage
+            SubscriptionUsage,
+            EmailOTP,
+            VerifiedEmail,
+            OTPRequestLog,
+            ResumeOptimizerSession,
+            ApplicationStageHistory,
+            CandidateProfile,
+            OrganizationUser,
+            InterviewFeedback,
+            CandidateAvailability,
+            Resume,
+            ScrapedJob,
+            InterviewSlot,
+            OfferLetter,
+            Conversation,
+            ConversationMessage,
+            Assessment,
+            AssessmentSubmission
         ]
     )

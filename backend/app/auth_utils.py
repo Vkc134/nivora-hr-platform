@@ -1,7 +1,7 @@
 import bcrypt
 from datetime import datetime, timedelta
 from typing import Optional
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, status, Request
 from fastapi.security import OAuth2PasswordBearer
 from jose import JWTError, jwt
 from dotenv import load_dotenv
@@ -40,7 +40,7 @@ def create_access_token(data: dict, expires_delta: Optional[timedelta] = None):
     if expires_delta:
         expire = datetime.utcnow() + expires_delta
     else:
-        expire = datetime.utcnow() + timedelta(minutes=15)
+        expire = datetime.utcnow() + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
     to_encode.update({"exp": expire})
     encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
     return encoded_jwt
@@ -108,3 +108,34 @@ async def get_optional_user(token: Optional[str] = Depends(oauth2_scheme_optiona
         return await User.find_one(User.id == user_uuid)
     except Exception:
         return None
+
+
+# Rate limiting (Simple Memory Based)
+from collections import defaultdict
+import time
+
+class MemoryRateLimiter:
+    def __init__(self, limit: int, window: int):
+        self.limit = limit
+        self.window = window
+        self.hits = defaultdict(list)
+
+    def is_allowed(self, key: str) -> bool:
+        now = time.time()
+        # Clean old hits
+        self.hits[key] = [t for t in self.hits[key] if t > now - self.window]
+        if len(self.hits[key]) >= self.limit:
+            return False
+        self.hits[key].append(now)
+        return True
+
+# 5 requests per minute
+login_limiter = MemoryRateLimiter(limit=5, window=60)
+
+async def rate_limit_auth(request: Request):
+    client_ip = request.client.host
+    if not login_limiter.is_allowed(client_ip):
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many authentication attempts. Please try again in 1 minute."
+        )

@@ -36,7 +36,7 @@ function LayoutInner({ children }) {
             <div className="absolute inset-0 rounded-full border-4 border-primary border-t-transparent animate-spin" />
           </div>
           <div className="text-center space-y-1">
-            <p className="text-sm font-bold text-foreground">Career Compass AI</p>
+            <p className="text-sm font-bold text-foreground">Nexzibyte</p>
             <p className="text-xs text-muted-foreground animate-pulse">Loading your workspace…</p>
           </div>
         </div>

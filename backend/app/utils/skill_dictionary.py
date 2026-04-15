@@ -22,7 +22,8 @@ SKILL_SET = [
 
     # Cloud & DevOps
     "aws", "azure", "gcp", "google cloud", "docker", "kubernetes", "terraform",
-    "ansible", "jenkins", "ci/cd", "github actions", "linux", "bash",
+    "ansible", "jenkins", "ci/cd", "github actions", "linux", "bash", "devops",
+    "prometheus", "grafana",
 
     # Data & AI
     "machine learning", "deep learning", "nlp", "computer vision",

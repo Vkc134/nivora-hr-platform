@@ -1,188 +1,155 @@
-import { Search, Menu, User, Settings, LogOut, ChevronDown, Shield } from "lucide-react";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { Search, Menu, Bell, Settings, LogOut, ChevronDown, Sun, Moon } from "lucide-react";
 import { useUser } from "@/contexts/UserContext";
 import { useSidebar } from "@/contexts/SidebarContext";
-import { NotificationDropdown } from "./NotificationDropdown";
+import NotificationBell from "@/components/NotificationBell";
 import { useNavigate } from "react-router-dom";
-import { cn } from "@/lib/utils";
-import { ThemeToggle } from "@/components/ThemeToggle";
+import { useState } from "react";
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem,
+  DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
-// Role colour mapping used in the avatar badge
-const roleBadgeStyles = {
-  student: "bg-purple-50 text-purple-700 border-purple-100",
-  jobseeker: "bg-blue-50 text-blue-700 border-blue-100",
-  hr: "bg-emerald-50 text-emerald-700 border-emerald-100",
-  admin: "bg-slate-50 text-slate-700 border-slate-100",
+const AMBER  = "#F5A623";
+const AMBER2 = "#FFCA6A";
+const TEAL   = "#14B8A6";
+const NAVY   = "#F8FAFC";
+const NAVY2  = "#FFFFFF";
+
+const ROLE_COLORS = {
+  student:   { color: AMBER,  bg: `rgba(245,166,35,.12)`,  label: "Student",     border:`rgba(245,166,35,.25)` },
+  jobseeker: { color: TEAL,   bg: `rgba(20,184,166,.1)`,   label: "Job Seeker",  border:`rgba(20,184,166,.25)` },
+  hr:        { color: AMBER,  bg: `rgba(245,166,35,.12)`,  label: "HR Pro",      border:`rgba(245,166,35,.25)` },
+  admin:     { color:"#C4B5FD", bg:`rgba(196,181,253,.1)`, label: "Admin",       border:`rgba(196,181,253,.25)` },
 };
 
-const roleLabels = {
-  student: "Student",
-  jobseeker: "Job Seeker",
-  hr: "HR Professional",
-  admin: "Administrator",
+const getGreeting = () => {
+  const h = new Date().getHours();
+  if (h < 12) return "Good morning";
+  if (h < 18) return "Good afternoon";
+  return "Good evening";
 };
 
 export function DashboardHeader() {
   const { user, logout } = useUser();
   const { setMobileOpen } = useSidebar();
   const navigate = useNavigate();
+  const [searchFocused, setSearchFocused] = useState(false);
 
-  const getGreeting = () => {
-    const h = new Date().getHours();
-    if (h < 12) return "Good morning";
-    if (h < 18) return "Good afternoon";
-    return "Good evening";
-  };
-
-  const roleStyle = roleBadgeStyles[user?.role] || roleBadgeStyles.jobseeker;
-  const roleLabel = roleLabels[user?.role] || "Member";
+  const role   = ROLE_COLORS[user?.role] || ROLE_COLORS.jobseeker;
   const initials = user?.name?.charAt(0)?.toUpperCase() || "U";
   const firstName = user?.name?.split(" ")[0] || "Member";
-
-  // Only show profile link for non-admin roles
   const showProfileLink = user?.role !== "admin";
 
   return (
-    <header className="h-16 bg-card/95 backdrop-blur-sm border-b border-border flex items-center justify-between px-4 sm:px-6 sticky top-0 z-30 gap-3">
+    <header style={{
+      height: 64, display:"flex", alignItems:"center", justifyContent:"space-between",
+      padding:"0 20px", position:"sticky", top:0, zIndex:30,
+      background:"rgba(255,255,255,.96)", backdropFilter:"blur(20px)",
+      borderBottom:"1px solid rgba(15,23,42,.06)",
+      gap:12,
+    }}>
 
-      {/* ── Left: Hamburger (mobile) + Search ─────────────────── */}
-      <div className="flex items-center gap-3 flex-1 min-w-0 max-w-xl">
+      {/* ── LEFT: Hamburger + Search ── */}
+      <div style={{ display:"flex", alignItems:"center", gap:12, flex:1, minWidth:0, maxWidth:480 }}>
 
         {/* Mobile hamburger */}
-        <Button
-          variant="ghost"
-          size="icon"
-          className="lg:hidden shrink-0 h-9 w-9 text-muted-foreground"
+        <button
+          className="lg:hidden"
           onClick={() => setMobileOpen(true)}
-          aria-label="Open sidebar"
-        >
-          <Menu className="w-5 h-5" />
-        </Button>
+          style={{ width:36, height:36, borderRadius:10, background:"rgba(15,23,42,.05)", border:"1px solid rgba(15,23,42,.08)", cursor:"pointer", color:"rgba(15,23,42,.5)", display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0, transition:"all .2s" }}
+          onMouseEnter={e => { e.currentTarget.style.color=AMBER; e.currentTarget.style.borderColor=`${AMBER}30`; }}
+          onMouseLeave={e => { e.currentTarget.style.color="rgba(15,23,42,.5)"; e.currentTarget.style.borderColor="rgba(15,23,42,.08)"; }}>
+          <Menu style={{ width:17, height:17 }} />
+        </button>
 
-        {/* Global search */}
-        <div className="relative flex-1 min-w-0 group max-w-sm">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground group-focus-within:text-primary transition-colors pointer-events-none" />
+        {/* Greeting (desktop) */}
+        <div className="hidden md:block" style={{ flexShrink:0 }}>
+          <p style={{ fontSize:12, fontWeight:600, color:"rgba(15,23,42,.35)", lineHeight:1 }}>{getGreeting()},</p>
+          <p style={{ fontSize:14, fontWeight:700, color:"rgba(15,23,42,.85)", lineHeight:1, marginTop:2 }}>{firstName} 👋</p>
+        </div>
+
+        {/* Search */}
+        <div style={{ flex:1, position:"relative", minWidth:0 }}>
+          <Search style={{ position:"absolute", left:12, top:"50%", transform:"translateY(-50%)", width:15, height:15, color: searchFocused ? AMBER : "rgba(15,23,42,.25)", transition:"color .2s", pointerEvents:"none" }} />
           <input
             type="text"
-            id="global-search"
             placeholder="Search platform..."
-            className="w-full pl-10 pr-4 bg-secondary/50 border border-transparent focus:bg-background focus:border-border focus:outline-none focus:ring-4 focus:ring-primary/5 rounded-lg h-10 text-sm font-medium transition-all"
+            onFocus={() => setSearchFocused(true)}
+            onBlur={() => setSearchFocused(false)}
+            style={{
+              width:"100%", paddingLeft:36, paddingRight:60, height:38, borderRadius:10,
+              background: searchFocused ? "rgba(15,23,42,.08)" : "rgba(15,23,42,.04)",
+              border: searchFocused ? `1px solid ${AMBER}40` : "1px solid rgba(15,23,42,.07)",
+              color:"rgba(15,23,42,.8)", fontSize:13, outline:"none",
+              boxShadow: searchFocused ? `0 0 0 3px ${AMBER}10` : "none",
+              transition:"all .25s", fontFamily:"'Sora',sans-serif", boxSizing:"border-box",
+            }}
           />
-          <div className="absolute right-3 top-1/2 -translate-y-1/2 hidden sm:flex items-center gap-1 px-1.5 py-0.5 rounded border border-border bg-background shadow-sm pointer-events-none">
-            <span className="text-[10px] font-medium text-muted-foreground">⌘K</span>
+          <div style={{ position:"absolute", right:10, top:"50%", transform:"translateY(-50%)", display:"flex", alignItems:"center", gap:3, padding:"2px 6px", borderRadius:5, background:"rgba(15,23,42,.05)", border:"1px solid rgba(15,23,42,.08)" }}>
+            <span style={{ fontSize:9, color:"rgba(15,23,42,.25)", fontWeight:700 }}>⌘K</span>
           </div>
         </div>
       </div>
 
-      {/* ── Right: Notifications + Profile dropdown ────────────── */}
-      <div className="flex items-center gap-2 shrink-0">
-
-        {/* Theme Toggle */}
-        <ThemeToggle />
+      {/* ── RIGHT: Notifications + User menu ── */}
+      <div style={{ display:"flex", alignItems:"center", gap:8, flexShrink:0 }}>
 
         {/* Notification bell */}
-        <NotificationDropdown />
+        <div style={{ position:"relative" }}>
+          <NotificationBell />
+        </div>
 
         {/* Divider */}
-        <div className="hidden sm:block w-px h-6 bg-border mx-1" />
+        <div style={{ width:1, height:24, background:"rgba(15,23,42,.08)" }} />
 
-        {/* Profile dropdown */}
+        {/* User dropdown */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button
-              className={cn(
-                "flex items-center gap-3 pl-1 pr-2 py-1 rounded-lg transition-all duration-200",
-                "hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20",
-                "group relative border border-transparent"
-              )}
-            >
-              {/* Avatar circle */}
-              <div className={cn(
-                "w-8 h-8 rounded-md flex items-center justify-center font-bold text-xs shrink-0",
-                "bg-primary text-white"
-              )}>
+            <button style={{
+              display:"flex", alignItems:"center", gap:10, padding:"6px 10px 6px 6px",
+              borderRadius:12, background:"rgba(15,23,42,.04)", border:"1px solid rgba(15,23,42,.07)",
+              cursor:"pointer", transition:"all .2s",
+            }}
+              onMouseEnter={e => { e.currentTarget.style.background="rgba(15,23,42,.08)"; e.currentTarget.style.borderColor=`${AMBER}30`; }}
+              onMouseLeave={e => { e.currentTarget.style.background="rgba(15,23,42,.04)"; e.currentTarget.style.borderColor="rgba(15,23,42,.07)"; }}>
+              {/* Avatar */}
+              <div style={{ width:30, height:30, borderRadius:9, background:`linear-gradient(135deg,${AMBER},${AMBER2})`, display:"flex", alignItems:"center", justifyContent:"center", color:NAVY, fontWeight:800, fontSize:13, boxShadow:`0 3px 10px ${AMBER}40` }}>
                 {initials}
               </div>
-
-              {/* Name + role — hidden on very small screens */}
-              <div className="hidden sm:block text-left">
-                <p className="text-sm font-semibold text-foreground leading-none mb-1">{firstName}</p>
-                <p className="text-[10px] text-muted-foreground font-medium">
-                  {roleLabel}
-                </p>
+              <div className="hidden sm:block" style={{ textAlign:"left" }}>
+                <p style={{ fontSize:12, fontWeight:700, color:"rgba(15,23,42,.85)", lineHeight:1 }}>{user?.name}</p>
+                <span style={{ display:"inline-flex", alignItems:"center", gap:3, padding:"1px 6px", borderRadius:100, fontSize:9, fontWeight:800, letterSpacing:".06em", textTransform:"uppercase", background:role.bg, color:role.color, border:`1px solid ${role.border}`, marginTop:2 }}>
+                  {role.label}
+                </span>
               </div>
-
-              <ChevronDown className="hidden sm:block w-3.5 h-3.5 text-muted-foreground group-hover:text-foreground transition-all duration-200 group-data-[state=open]:rotate-180" />
+              <ChevronDown style={{ width:13, height:13, color:"rgba(15,23,42,.25)" }} />
             </button>
           </DropdownMenuTrigger>
 
           <DropdownMenuContent
             align="end"
-            sideOffset={8}
-            className="w-56 p-1.5 shadow-2xl border-border/60 rounded-xl"
-          >
-            {/* Header */}
-            <DropdownMenuLabel className="px-2 py-3 flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg flex items-center justify-center font-bold text-sm shrink-0 bg-primary text-white">
-                {initials}
-              </div>
-              <div className="min-w-0">
-                <p className="text-sm font-semibold truncate leading-tight">{user?.name}</p>
-                <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
-              </div>
-            </DropdownMenuLabel>
+            style={{ background:"#FFFFFF", border:"1px solid #E2E8F0", borderRadius:14, padding:6, minWidth:180, boxShadow:"0 20px 60px rgba(0,0,0,.05)" }}>
+            <div style={{ padding:"8px 10px 10px" }}>
+              <p style={{ fontSize:13, fontWeight:700, color: "#0f172a" }}>{user?.name}</p>
+              <p style={{ fontSize:11, color:"#64748B", marginTop:1 }}>{user?.email}</p>
+            </div>
+            <div style={{ height:1, background:"#F1F5F9", margin:"0 4px 4px" }} />
 
-            <DropdownMenuSeparator className="my-1" />
-
-            {/* Profile */}
             {showProfileLink && (
-              <DropdownMenuItem
-                className="gap-2.5 px-2.5 py-2 rounded-lg cursor-pointer text-sm font-medium"
-                onClick={() => navigate("/dashboard/profile")}
-              >
-                <User className="w-4 h-4 text-muted-foreground" />
-                My Profile
+              <DropdownMenuItem onClick={() => navigate("/dashboard/profile")}
+                style={{ borderRadius:8, fontSize:13, fontWeight:600, color:"rgba(15,23,42,.6)", cursor:"pointer", padding:"8px 10px", transition:"all .15s" }}>
+                👤 &nbsp;Profile
               </DropdownMenuItem>
             )}
-
-            {/* Settings */}
-            <DropdownMenuItem
-              className="gap-2.5 px-2.5 py-2 rounded-lg cursor-pointer text-sm font-medium"
-              onClick={() => navigate("/dashboard/settings")}
-            >
-              <Settings className="w-4 h-4 text-muted-foreground" />
-              Preferences
+            <DropdownMenuItem onClick={() => navigate("/dashboard/settings")}
+              style={{ borderRadius:8, fontSize:13, fontWeight:600, color:"rgba(15,23,42,.6)", cursor:"pointer", padding:"8px 10px" }}>
+              ⚙️ &nbsp;Settings
             </DropdownMenuItem>
 
-            {/* Admin-only shortcut */}
-            {user?.role === "admin" && (
-              <DropdownMenuItem
-                className="gap-2.5 px-2.5 py-2 rounded-lg cursor-pointer text-sm font-medium"
-                onClick={() => navigate("/dashboard/security")}
-              >
-                <Shield className="w-4 h-4 text-muted-foreground" />
-                Security
-              </DropdownMenuItem>
-            )}
-
-            <DropdownMenuSeparator className="my-1" />
-
-            {/* Logout */}
-            <DropdownMenuItem
-              className="gap-2.5 px-2.5 py-2 rounded-lg cursor-pointer text-sm font-medium text-destructive focus:text-destructive focus:bg-destructive/10"
-              onClick={logout}
-            >
-              <LogOut className="w-4 h-4" />
-              Sign Out
+            <div style={{ height:1, background:"rgba(15,23,42,.06)", margin:"4px" }} />
+            <DropdownMenuItem onClick={logout}
+              style={{ borderRadius:8, fontSize:13, fontWeight:600, color:"#F87171", cursor:"pointer", padding:"8px 10px" }}>
+              🚪 &nbsp;Sign Out
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

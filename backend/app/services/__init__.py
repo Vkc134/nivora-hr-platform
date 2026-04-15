@@ -1,1 +1,1 @@
-# Career Compass AI — services package
+# Nexzibyte — services package

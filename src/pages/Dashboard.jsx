@@ -17,11 +17,15 @@ import { AIAssistant } from "@/components/dashboard/AIAssistant";
 import { HRDashboardContent } from "@/components/dashboard/hr/HRDashboardContent";
 import { AdminDashboardContent } from "@/components/dashboard/admin/AdminDashboardContent";
 import { WebinarList } from "@/components/dashboard/webinars/WebinarList";
+import { WebinarManagement } from "@/components/dashboard/admin/WebinarManagement";
 import { PortfolioBuilder } from "@/components/dashboard/projects/PortfolioBuilder";
 import { ProjectTasks } from "@/components/dashboard/projects/ProjectTasks";
 import { SettingsContent } from "@/components/dashboard/settings/SettingsContent";
 import { PromotionsContent } from "@/components/dashboard/hr/PromotionsContent";
 import { AnalyticsContent } from "@/components/dashboard/hr/AnalyticsContent";
+import { CompanyTeamPanel } from "@/components/dashboard/hr/CompanyTeamPanel";
+import { MyAssessmentsContent } from "@/pages/MyAssessments";
+
 import { PlatformAnalytics } from "@/components/dashboard/admin/PlatformAnalytics";
 import { CMSContent } from "@/components/dashboard/admin/CMSContent";
 import { SecurityContent } from "@/components/dashboard/admin/SecurityContent";
@@ -46,9 +50,12 @@ import {
   UserCheck,
   Target
 } from "lucide-react";
+import NotificationBell from "@/components/NotificationBell";
+import { useWebSocket } from "@/hooks/useWebSocket";
 
 const Dashboard = () => {
   const { user } = useUser();
+  const { isConnected, notifications, clearNotifications } = useWebSocket();
   const location = useLocation();
   const path = location.pathname;
   const [stats, setStats] = useState([]);
@@ -133,7 +140,9 @@ const Dashboard = () => {
 
   const renderContent = () => {
     // Student Routes
-    if (path.includes("/dashboard/webinars")) return <WebinarList />;
+    if (path.includes("/dashboard/webinars")) {
+      return user?.role === "admin" ? <WebinarManagement /> : <WebinarList />;
+    }
     if (path.includes("/dashboard/projects")) {
       return (
         <Tabs defaultValue="portfolio" className="w-full">
@@ -154,13 +163,16 @@ const Dashboard = () => {
         </Tabs>
       );
     }
-    if (path.includes("/dashboard/applications")) return <WebinarList />; // This logic was weird in previous version, I'll keep it for now but the user asked for Pipeline in Applications page which is a separate route anyway. Wait, App.jsx has /dashboard/applications -> MyApplications. Dashboard.jsx is only for /dashboard.
+    if (path.includes("/dashboard/applications")) return <WebinarList />;
+    if (path.includes("/dashboard/assessments")) return <MyAssessmentsContent />;
+
 
     // HR Routes
     if (path.includes("/dashboard/candidates")) return <HRDashboardContent />;
     if (path.includes("/dashboard/requirements")) return <HRDashboardContent />;
     if (path.includes("/dashboard/promotions")) return <PromotionsContent />;
     if (path.includes("/dashboard/hr-analytics")) return <AnalyticsContent />;
+    if (path.includes("/dashboard/team")) return <CompanyTeamPanel />;
 
     // Admin Routes
     if (path === "/dashboard/users/students") return <AdminDashboardContent defaultRole="student" />;
@@ -200,10 +212,8 @@ const Dashboard = () => {
         {isJobSeekerOrStudent && (
           <div className="grid grid-cols-1 xl:grid-cols-3 gap-8">
             <div className="xl:col-span-2 space-y-8">
-              {/* Profile Completion Integrated into Summary or Top Card */}
               {user?.role === "jobseeker" && <JobSeekerProfileSummary />}
               {user?.role === "student" && <StudentProfileSummary />}
-
               <TopMatchingJobs />
             </div>
 
@@ -247,10 +257,14 @@ const Dashboard = () => {
           <h1 className="text-4xl font-[900] font-display tracking-tight text-foreground flex flex-wrap items-center gap-x-4 gap-y-2">
             {path === "/dashboard"
               ? <>Welcome back, {user?.name?.split(' ')[0] || 'Member'} 👋 </>
-              : path.split("/").pop().replace(/-/g, " ")}
+              : path.includes("/webinars") ? "Tecktals" : path.split("/").pop().replace(/-/g, " ").replace(/\b\w/g, l => l.toUpperCase())}
           </h1>
           <p className="text-base text-muted-foreground mt-2 font-medium max-w-xl leading-relaxed opacity-70">
-            {user?.role === "student"
+            {path.includes("settings") 
+              ? "Manage your account, preferences, security, and privacy."
+              : path.includes("projects")
+              ? "Build your portfolio footprint and track assigned project tasks."
+              : user?.role === "student"
               ? "Here are your AI career insights today. Let's find your dream opportunity."
               : isJobSeekerOrStudent
                 ? "Your career trajectory is live. Explore AI-curated roles, track your progress, and optimize your professional footprint."
@@ -260,8 +274,8 @@ const Dashboard = () => {
           </p>
         </div>
 
-        <div className="flex flex-col items-end">
-          <div className="px-4 py-2 bg-secondary/30 rounded-xl border border-border/50 backdrop-blur-sm">
+        <div className="flex flex-col items-end gap-3">
+          <div className="px-4 py-2 bg-[#14B8A6]/10 rounded-xl border border-[#14B8A6]/20 backdrop-blur-sm shadow-sm">
             <p className="text-[10px] font-black text-muted-foreground uppercase tracking-wider text-right">Current Session</p>
             <p className="text-sm font-bold text-foreground mt-0.5">{new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}</p>
           </div>
@@ -269,7 +283,9 @@ const Dashboard = () => {
       </div>
 
       {renderContent()}
+
     </DashboardLayout>
   );
 };
+
 export default Dashboard;

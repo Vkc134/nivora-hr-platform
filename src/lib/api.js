@@ -1,18 +1,5 @@
 const getBaseUrl = () => {
-  // 1. Check for manual environment variable override
-  if (import.meta.env.VITE_API_URL) return import.meta.env.VITE_API_URL;
-
-  // 2. In browser, detect the current host (works for internal networking/IPs)
-  if (typeof window !== "undefined") {
-    const { hostname, protocol } = window.location;
-    // Common local development patterns
-    if (hostname !== "localhost" && hostname !== "127.0.0.1") {
-      return `${protocol}//${hostname}:8000`; // Assume backend is on port 8000
-    }
-  }
-
-  // 3. Fallback
-  return "http://localhost:8000";
+  return import.meta.env.VITE_API_URL || "";
 };
 
 const API_URL = getBaseUrl();
@@ -20,14 +7,14 @@ class ApiClient {
   token = null;
   onUnauthorized = null;
   constructor() {
-    this.token = localStorage.getItem("auth_token");
+    this.token = sessionStorage.getItem("auth_token");
   }
   setToken(token) {
     this.token = token;
     if (token) {
-      localStorage.setItem("auth_token", token);
+      sessionStorage.setItem("auth_token", token);
     } else {
-      localStorage.removeItem("auth_token");
+      sessionStorage.removeItem("auth_token");
     }
   }
   getToken() {
@@ -73,6 +60,16 @@ class ApiClient {
     });
   }
 
+  async postForm(path, formData) {
+    return this.request(path, {
+      method: "POST",
+      body: formData,
+      headers: {
+        "Content-Type": undefined,
+      },
+    });
+  }
+
   async put(path, body) {
     return this.request(path, {
       method: "PUT",
@@ -85,10 +82,10 @@ class ApiClient {
   }
 
   // Auth
-  async signup(email, password, fullName, role) {
+  async signup(email, password, fullName, role, companyName = null) {
     const data = await this.request("/api/auth/signup", {
       method: "POST",
-      body: JSON.stringify({ email, password, full_name: fullName, role })
+      body: JSON.stringify({ email, password, full_name: fullName, role, company_name: companyName })
     });
     this.setToken(data.access_token);
     return data;
@@ -127,6 +124,23 @@ class ApiClient {
     this.setToken(data.access_token);
     return data;
   }
+
+  // Email Verification
+  async sendOTP(email) {
+    return this.request("/api/email/send-otp", {
+      method: "POST",
+      body: JSON.stringify({ email })
+    });
+  }
+
+  async verifyOTP(email, otp) {
+    return this.request("/api/email/verify-otp", {
+      method: "POST",
+      body: JSON.stringify({ email, otp })
+    });
+  }
+
+
   logout() {
     this.setToken(null);
   }
@@ -154,7 +168,7 @@ class ApiClient {
   }
   // Admin User Management
   async listUsers() {
-    return this.request("/api/users");
+    return this.request("/api/users/");
   }
   async deleteUser(id) {
     return this.request(`/api/users/${id}`, {
@@ -257,10 +271,22 @@ class ApiClient {
   }
   // Applications
   async myApplications() {
-    return this.request("/api/applications/my");
+    return this.request(`/api/applications/my?t=${Date.now()}`);
   }
+
   async jobApplications(jobId) {
     return this.request(`/api/applications/job/${jobId}`);
+  }
+  async getApplicationDetail(id) {
+    return this.get(`/api/applications/${id}`);
+  }
+
+  async createAssessment(data) {
+    return this.post("/api/assessments/", data);
+  }
+
+  async getAssessments(applicationId) {
+    return this.get(`/api/assessments/application/${applicationId}`);
   }
   async applyToJob(jobId, coverLetter) {
     return this.request("/api/applications", {
@@ -302,13 +328,28 @@ class ApiClient {
   }
   // Companies
   async listCompanies() {
-    return this.request("/api/companies");
+    return this.request("/api/companies/");
   }
   async createCompany(data) {
-    return this.request("/api/companies", {
+    return this.request("/api/companies/", {
       method: "POST",
       body: JSON.stringify(data)
     });
+  }
+  async listMyPendingInvites() {
+    return this.request("/api/companies/invites/pending");
+  }
+  async respondToInvite(inviteId, action) {
+    return this.request(`/api/companies/invites/${inviteId}/respond`, {
+      method: "POST",
+      body: JSON.stringify({ action })
+    });
+  }
+  async getCompanyTeam(companyId) {
+    return this.get(`/api/companies/${companyId}/team`);
+  }
+  async inviteHRToCompany(companyId, userId) {
+    return this.post(`/api/companies/${companyId}/invite-hr`, { user_id: userId });
   }
   // Generic Methods
   async get(path) {
@@ -372,8 +413,15 @@ class ApiClient {
     return this.get(`/api/webinars${qs ? "?" + qs : ""}`);
   }
 
-  async registerWebinar(id) {
-    return this.post(`/api/webinars/${id}/register`);
+  async registerWebinar(id, pptUrl) {
+    const url = `/api/webinars/${id}/register${pptUrl ? `?ppt_url=${encodeURIComponent(pptUrl)}` : ""}`;
+    return this.post(url);
+  }
+
+  async registerWebinarWithFile(id, file) {
+    const formData = new FormData();
+    formData.append("ppt_file", file);
+    return this.postForm(`/api/webinars/${id}/register-with-ppt`, formData);
   }
 
   async myWebinars() {
@@ -382,6 +430,14 @@ class ApiClient {
 
   async getWebinarStats() {
     return this.get("/api/webinars/admin/stats");
+  }
+
+  async submitTechTalkPPT(regId, pptUrl) {
+    return this.post(`/api/webinars/registrations/${regId}/submit-ppt`, { ppt_url: pptUrl });
+  }
+
+  async reviewTechTalkSubmission(regId, data) {
+    return this.post(`/api/webinars/registrations/${regId}/review`, data);
   }
 
   // Projects (Student Portfolio)
@@ -447,6 +503,9 @@ class ApiClient {
   // Admin Webinars
   async adminListWebinars() {
     return this.get("/api/admin/webinars");
+  }
+  async getWebinarAttendees(id) {
+    return this.get(`/api/webinars/${id}/attendees`);
   }
   async adminCreateWebinar(data) {
     return this.post("/api/admin/webinars", data);
@@ -605,6 +664,163 @@ class ApiClient {
   // Health
   async healthCheck() {
     return this.request("/api/health");
+  }
+
+  // Resume Optimizer
+  async analyzeResume(formData) {
+    const token = this.getToken();
+    const response = await fetch(`${API_URL}/api/resume-optimize/analyze`, {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${token}`
+      },
+      body: formData
+    });
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.detail || "Failed to analyze resume");
+    }
+    return response.json();
+  }
+
+  async getResumeSession(sessionId) {
+    return this.get(`/api/resume-optimize/${sessionId}`);
+  }
+
+  async applyResumeEdit(data) {
+    return this.post("/api/resume-optimize/apply-edit", data);
+  }
+
+  async getResumeDownloadUrl(sessionId, format = "docx") {
+    return this.get(`/api/resume-optimize/${sessionId}/download?format=${format}`);
+  }
+
+  async previewMatch(jobId, resumeFile = null) {
+    const formData = new FormData();
+    formData.append("job_id", jobId);
+    if (resumeFile) {
+      formData.append("resume_file", resumeFile);
+    }
+    const token = this.getToken();
+    const response = await fetch(`${API_URL}/api/resume-optimize/preview-match`, {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${token}`
+      },
+      body: formData
+    });
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.detail || "Failed to preview match score");
+    }
+    return response.json();
+  }
+
+  async generateCoverLetter(jobId, resumeFile = null) {
+    const formData = new FormData();
+    formData.append("job_id", jobId);
+    if (resumeFile) {
+      formData.append("resume_file", resumeFile);
+    }
+    const token = this.getToken();
+    const response = await fetch(`${API_URL}/api/resume-optimize/generate-cover-letter`, {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${token}`
+      },
+      body: formData
+    });
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.detail || "Failed to generate cover letter");
+    }
+    return response.json();
+  }
+
+  // Interviews
+  async createInterviewSlot(data) {
+    return this.post("/api/interviews/slots", data);
+  }
+  async getApplicationInterviewSlots(applicationId) {
+    return this.get(`/api/interviews/application/${applicationId}/slots?t=${Date.now()}`);
+  }
+
+  async submitInterviewFeedback(data) {
+    return this.post("/api/interviews/feedback", data);
+  }
+  async bookInterviewSlot(slotId) {
+    return this.post(`/api/interviews/slots/${slotId}/book`);
+  }
+  async deleteInterviewSlot(slotId) {
+    return this.delete(`/api/interviews/slots/${slotId}`);
+  }
+  async rescheduleInterviewSlot(slotId, data) {
+    return this.request(`/api/interviews/slots/${slotId}/reschedule`, {
+      method: "PATCH",
+      body: JSON.stringify(data)
+    });
+  }
+
+  // Offers
+  async createOfferLetter(data) {
+    return this.post("/api/offers/", data);
+  }
+  async getOfferForApplication(applicationId) {
+    return this.get(`/api/offers/application/${applicationId}?t=${Date.now()}`);
+  }
+
+  async respondToOffer(offerId, status, notes = "") {
+    return this.post(`/api/offers/${offerId}/respond`, { status, response_notes: notes });
+  }
+  async deleteOfferLetter(offerId) {
+    return this.delete(`/api/offers/${offerId}`);
+  }
+
+  // Conversations
+  async listConversations() {
+    return this.get("/api/conversations/");
+  }
+  async initializeConversation(applicationId, messageText) {
+    return this.post("/api/conversations/", { application_id: applicationId, message_text: messageText });
+  }
+  async getConversationMessages(conversationId) {
+    return this.get(`/api/conversations/${conversationId}/messages`);
+  }
+  async sendConversationMessage(conversationId, messageText) {
+    return this.post(`/api/conversations/${conversationId}/messages`, { message_text: messageText });
+  }
+  async getConversationByApplication(applicationId) {
+    return this.get(`/api/conversations/application/${applicationId}`);
+  }
+
+  // Assessments
+  async createAssessment(data) {
+    return this.post("/api/assessments/", data);
+  }
+  async getAssessments(applicationId) {
+    return this.get(`/api/assessments/application/${applicationId}`);
+  }
+  async getAssessment(assessmentId) {
+    return this.get(`/api/assessments/${assessmentId}`);
+  }
+  async addQuestions(assessmentId, questions) {
+    return this.post(`/api/assessments/${assessmentId}/questions`, { questions });
+  }
+  async submitAssessment(assessmentId, answers) {
+    return this.post(`/api/assessments/${assessmentId}/submit`, { answers });
+  }
+  async getAssessmentSubmission(assessmentId) {
+    return this.get(`/api/assessments/${assessmentId}/submission`);
+  }
+  async reviewAssessment(assessmentId, data) {
+    return this.request(`/api/assessments/${assessmentId}/review`, {
+      method: "PATCH",
+      body: JSON.stringify(data),
+    });
+  }
+  // My assessments - all assessments for the currently logged-in candidate
+  async getMyAssessments() {
+    return this.get("/api/assessments/my");
   }
 }
 export const api = new ApiClient();

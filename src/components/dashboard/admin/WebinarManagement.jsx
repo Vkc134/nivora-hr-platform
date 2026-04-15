@@ -47,6 +47,7 @@ import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { WebinarDialog } from "./WebinarDialog";
+import { AttendeeListDialog } from "./AttendeeListDialog";
 
 export function WebinarManagement() {
     const [webinars, setWebinars] = useState([]);
@@ -54,6 +55,7 @@ export function WebinarManagement() {
     const [searchTerm, setSearchTerm] = useState("");
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [selectedWebinar, setSelectedWebinar] = useState(null);
+    const [isAttendeesOpen, setIsAttendeesOpen] = useState(false);
 
     const fetchWebinars = async () => {
         try {
@@ -109,7 +111,7 @@ export function WebinarManagement() {
                 <div className="space-y-1">
                     <div className="flex items-center gap-2 mb-2">
                         <Badge variant="secondary" className="bg-primary/5 text-primary border-primary/10 font-bold px-2 py-0">
-                            Webinar Management
+                            Tecktal Management
                         </Badge>
                         <span className="text-xs text-muted-foreground font-medium">
                             {webinars.length} events scheduled
@@ -117,7 +119,7 @@ export function WebinarManagement() {
                     </div>
                     <h2 className="text-3xl font-bold tracking-tight">Events</h2>
                     <p className="text-sm text-muted-foreground max-w-xl">
-                        Schedule and manage webinars, masterclasses, and networking events.
+                        Schedule and manage Tecktals, masterclasses, and networking events.
                     </p>
                 </div>
 
@@ -273,6 +275,19 @@ export function WebinarManagement() {
                                                     <ExternalLink className="w-3.5 h-3.5" />
                                                 </Button>
 
+                                                <Button
+                                                    variant="outline"
+                                                    size="icon"
+                                                    className="h-8 w-8 rounded-lg border-border hover:bg-secondary transition-colors text-primary"
+                                                    onClick={() => {
+                                                        setSelectedWebinar(webinar);
+                                                        setIsAttendeesOpen(true);
+                                                    }}
+                                                    title="View Attendees"
+                                                >
+                                                    <Users className="w-3.5 h-3.5" />
+                                                </Button>
+
                                                 <DropdownMenu>
                                                     <DropdownMenuTrigger asChild>
                                                         <Button
@@ -290,6 +305,16 @@ export function WebinarManagement() {
                                                         >
                                                             <Edit className="w-3.5 h-3.5 text-muted-foreground" />
                                                             Edit Event
+                                                        </DropdownMenuItem>
+                                                        <DropdownMenuItem
+                                                            className="rounded-md gap-2 cursor-pointer py-2 font-semibold text-xs transition-colors"
+                                                            onClick={() => {
+                                                                setSelectedWebinar(webinar);
+                                                                setIsAttendeesOpen(true);
+                                                            }}
+                                                        >
+                                                            <Users className="w-3.5 h-3.5 text-muted-foreground" />
+                                                            View Attendees
                                                         </DropdownMenuItem>
                                                         <DropdownMenuItem
                                                             className="rounded-md gap-2 cursor-pointer py-2 font-semibold text-xs transition-colors"
@@ -323,6 +348,12 @@ export function WebinarManagement() {
                 onOpenChange={setIsDialogOpen}
                 webinar={selectedWebinar}
                 onSuccess={fetchWebinars}
+            />
+
+            <AttendeeListDialog 
+                open={isAttendeesOpen}
+                onOpenChange={setIsAttendeesOpen}
+                webinar={selectedWebinar}
             />
         </div>
     );

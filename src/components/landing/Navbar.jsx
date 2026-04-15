@@ -52,7 +52,7 @@ export function Navbar() {
 
             {/* Logo */}
             <Link to="/" className="flex items-center gap-2 shrink-0">
-              <img src={logo} alt="Career Compass AI" className="h-8 w-auto" />
+              <img src={logo} alt="Nexzibyte" className="h-8 w-auto" />
             </Link>
 
             {/* Desktop nav links */}

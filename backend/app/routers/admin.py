@@ -158,8 +158,8 @@ async def test_email(
     background_tasks.add_task(
         send_email,
         to_email=to_email,
-        subject="Career Compass AI - SMTP Test",
-        body=f"Hello,\n\nThis is a test email from your Career Compass AI platform to verify SMTP configuration.\n\nTimestamp: {datetime.utcnow()}",
+        subject="Nexzibyte - SMTP Test",
+        body=f"Hello,\n\nThis is a test email from your Nexzibyte platform to verify SMTP configuration.\n\nTimestamp: {datetime.utcnow()}",
         user_id=user.id,
         template_name="admin_test"
     )

@@ -4,122 +4,98 @@ import { useUser } from "@/contexts/UserContext";
 import { useSidebar } from "@/contexts/SidebarContext";
 import { api } from "@/lib/api";
 import {
-  LayoutDashboard,
-  Briefcase,
-  Search,
-  BookOpen,
-  Video,
-  FolderKanban,
-  Bell,
-  User,
-  Settings,
-  Users2,
-  FileText,
-  BarChart3,
-  CreditCard,
-  Shield,
-  Database,
-  Megaphone,
-  LogOut,
-  FileKey,
-  CheckCircle,
-  GraduationCap,
-  Users,
-  ChevronRight,
-  UserCircle,
-  Building2,
-  ChevronLeft,
-  X,
-  PanelLeftClose,
-  PanelLeftOpen,
+  LayoutDashboard, Briefcase, Search, BookOpen, Video,
+  FolderKanban, Bell, User, Settings, Users2, FileText,
+  BarChart3, CreditCard, Shield, Database, Megaphone,
+  LogOut, FileKey, CheckCircle, GraduationCap, Users,
+  ChevronRight, UserCircle, Building2, ChevronLeft, X,
+  PanelLeftClose, PanelLeftOpen, MessageSquare
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import sidebarLogo from "@/assets/logo.png";
 import { toast } from "sonner";
 
+/* ── Palette ── */
+const AMBER  = "#F5A623";
+const AMBER2 = "#FFCA6A";
+const TEAL   = "#14B8A6";
+const NAVY   = "#F8FAFC";
+const NAVY2  = "#FFFFFF";
+
+const formatBadge = (n) => (n > 0 ? (n > 99 ? "99+" : String(n)) : null);
+
 const navItems = [
-  // 1. OVERVIEW
-  { icon: LayoutDashboard, label: "Dashboard", href: "/dashboard", roles: ["student", "jobseeker", "hr", "admin"], category: "OVERVIEW" },
-
-  // 2. CAREER (Student/JobSeeker)
-  { icon: Search, label: "Job Discovery", href: "/dashboard/jobs", roles: ["student", "jobseeker"], category: "CAREER" },
-  { icon: Briefcase, label: "My Applications", href: "/dashboard/applications", roles: ["student", "jobseeker"], category: "CAREER" },
-
-  // 3. LEARNING (Student/JobSeeker)
-  { icon: Video, label: "Webinars", href: "/dashboard/webinars", roles: ["student", "jobseeker"], category: "LEARNING" },
-  { icon: FolderKanban, label: "Projects", href: "/dashboard/projects", roles: ["student", "jobseeker"], category: "LEARNING" },
-
-  // 4. MANAGEMENT (HR)
-  { icon: FileText, label: "Job Requirements", href: "/dashboard/requirements", roles: ["hr"], category: "MANAGEMENT" },
-  { icon: FileKey, label: "Access Authorizations", href: "/dashboard/resume-requests", roles: ["hr"], category: "MANAGEMENT" },
-
-  // 5. RECRUITMENT (HR)
-  { icon: Users2, label: "Candidate Pool", href: "/dashboard/candidates", roles: ["hr"], badge: "12", category: "RECRUITMENT" },
-
-  // 6. ANALYTICS (HR)
-  { icon: BarChart3, label: "Recruit Analytics", href: "/dashboard/hr-analytics", roles: ["hr"], category: "ANALYTICS" },
-
-  // 7. MANAGEMENT (Admin - EXACT ORDER)
-  { icon: Users, label: "All Users", href: "/dashboard/users", roles: ["admin"], category: "MANAGEMENT" },
-  { icon: GraduationCap, label: "Student Base", href: "/dashboard/users/students", roles: ["admin"], category: "MANAGEMENT" },
-  { icon: Briefcase, label: "Job Seekers", href: "/dashboard/users/jobseekers", roles: ["admin"], category: "MANAGEMENT" },
-  { icon: Building2, label: "Companies / HR", href: "/dashboard/users/hr", roles: ["admin"], category: "MANAGEMENT" },
-  { icon: CheckCircle, label: "HR Approvals", href: "/dashboard/hr-approvals", roles: ["admin"], category: "MANAGEMENT" },
-  { icon: CreditCard, label: "Subscriptions", href: "/dashboard/subscriptions-admin", roles: ["admin"], category: "MANAGEMENT" },
-
-  // 8. PLATFORM (Admin - EXACT ORDER)
-  { icon: Database, label: "CMS Center", href: "/dashboard/cms", roles: ["admin"], category: "PLATFORM" },
-  { icon: BarChart3, label: "System Metrics", href: "/dashboard/analytics", roles: ["admin"], category: "PLATFORM" },
-  { icon: Shield, label: "Security", href: "/dashboard/security", roles: ["admin"], category: "PLATFORM" },
-  { icon: FileKey, label: "Audit Logs", href: "/dashboard/resume-requests", roles: ["admin"], category: "PLATFORM" },
-
-  // 9. ACCOUNT (Shared/Admin)
-  { icon: Bell, label: "Notifications", href: "/dashboard/notifications", roles: ["student", "jobseeker", "hr", "admin"], category: "ACCOUNT" },
-  { icon: CreditCard, label: "Subscription", href: "/dashboard/subscription", roles: ["hr"], category: "ACCOUNT" },
-  { icon: UserCircle, label: "My Profile", href: "/dashboard/profile", roles: ["student", "jobseeker", "hr"], category: "ACCOUNT" },
-  { icon: Settings, label: "Preferences", href: "/dashboard/settings", roles: ["student", "jobseeker", "hr", "admin"], category: "ACCOUNT" },
+  { icon: LayoutDashboard, label: "Dashboard",          href: "/dashboard",                      roles: ["student","jobseeker","hr","admin"], category: "OVERVIEW" },
+  { icon: Search,          label: "Job Discovery",      href: "/dashboard/jobs",                  roles: ["student","jobseeker"], category: "CAREER" },
+  { icon: Briefcase,       label: "My Applications",   href: "/dashboard/applications",           roles: ["student","jobseeker"], category: "CAREER" },
+  { icon: MessageSquare,   label: "Conversations",     href: "/dashboard/conversations",          roles: ["student","jobseeker"], category: "CAREER" },
+  { icon: CheckCircle,     label: "My Tests",          href: "/dashboard/assessments",            roles: ["student","jobseeker"], category: "CAREER" },
+  { icon: FileText,        label: "Resume Optimizer",  href: "/resume-optimizer",                 roles: ["student","jobseeker"], category: "CAREER" },
+  { icon: Video,           label: "Tecktals",          href: "/dashboard/webinars",               roles: ["student","jobseeker"], category: "LEARNING" },
+  { icon: FolderKanban,    label: "Projects",          href: "/dashboard/projects",               roles: ["student","jobseeker"], category: "LEARNING" },
+  { icon: FileText,        label: "Job Requirements",  href: "/dashboard/requirements",           roles: ["hr"], category: "MANAGEMENT" },
+  { icon: FileKey,         label: "Access Authorizations", href: "/dashboard/resume-requests",   roles: ["hr"], category: "MANAGEMENT" },
+  { icon: Users2,          label: "Candidate Pool",    href: "/dashboard/candidates",             roles: ["hr"], badge: "12", category: "RECRUITMENT" },
+  { icon: MessageSquare,   label: "Conversations",     href: "/dashboard/conversations",          roles: ["hr"], category: "RECRUITMENT" },
+  { icon: BarChart3,       label: "Recruit Analytics", href: "/dashboard/hr-analytics",           roles: ["hr"], category: "ANALYTICS" },
+  { icon: Building2,       label: "My Company Team",   href: "/dashboard/team",                   roles: ["hr"], category: "COMPANY" },
+  { icon: Users,           label: "All Users",         href: "/dashboard/users",                  roles: ["admin"], category: "MANAGEMENT" },
+  { icon: GraduationCap,   label: "Student Base",      href: "/dashboard/users/students",         roles: ["admin"], category: "MANAGEMENT" },
+  { icon: Briefcase,       label: "Job Seekers",       href: "/dashboard/users/jobseekers",       roles: ["admin"], category: "MANAGEMENT" },
+  { icon: Building2,       label: "Companies / HR",    href: "/dashboard/users/hr",               roles: ["admin"], category: "MANAGEMENT" },
+  { icon: CheckCircle,     label: "HR Approvals",      href: "/dashboard/hr-approvals",           roles: ["admin"], category: "MANAGEMENT" },
+  { icon: CreditCard,      label: "Subscriptions",     href: "/dashboard/subscriptions-admin",    roles: ["admin"], category: "MANAGEMENT" },
+  { icon: Database,        label: "Platform Data",     href: "/dashboard/data",                   roles: ["admin"], category: "SYSTEM" },
+  { icon: Shield,          label: "Security",          href: "/dashboard/security",               roles: ["admin"], category: "SYSTEM" },
+  { icon: Settings,        label: "Settings",          href: "/dashboard/settings",               roles: ["student","jobseeker","hr","admin"], category: "ACCOUNT" },
+  { icon: User,            label: "Profile",           href: "/dashboard/profile",                roles: ["student","jobseeker","hr"], category: "ACCOUNT" },
 ];
-function formatBadge(count) {
-  if (!count) return null;
-  if (count > 10) return "10+";
-  return count;
-}
 
+const ROLE_COLORS = {
+  student:   { color: AMBER,  bg: "rgba(245,166,35,.15)",  label: "Student" },
+  jobseeker: { color: TEAL,   bg: "rgba(20,184,166,.15)",  label: "Job Seeker" },
+  hr:        { color: AMBER,  bg: "rgba(245,166,35,.15)",  label: "HR Pro" },
+  admin:     { color: "#0f172a", bg: "rgba(15,23,42,.12)", label: "Admin" },
+};
+
+/* ── NavItem ── */
 function NavItem({ item, isActive, collapsed, onClick }) {
   const link = (
     <Link
       to={item.href}
       onClick={onClick}
-      className={cn(
-        "flex items-center gap-3 rounded-lg text-sm font-semibold transition-all duration-200 group relative",
-        collapsed ? "px-3 py-2.5 justify-center" : "px-3 py-2.5",
-        isActive
-          ? "bg-primary/10 text-primary"
-          : "text-muted-foreground hover:bg-secondary hover:text-foreground"
-      )}
+      style={{
+        display: "flex", alignItems: "center", gap: 10,
+        padding: collapsed ? "10px 12px" : "9px 12px",
+        borderRadius: 10, textDecoration: "none",
+        justifyContent: collapsed ? "center" : "flex-start",
+        position: "relative", transition: "all .2s",
+        background: isActive ? `${AMBER}15` : "transparent",
+        color: isActive ? AMBER : "rgba(15,23,42,.45)",
+        fontWeight: 600, fontSize: 13,
+      }}
+      onMouseEnter={e => { if (!isActive) { e.currentTarget.style.background = "rgba(15,23,42,.05)"; e.currentTarget.style.color = "rgba(15,23,42,.8)"; } }}
+      onMouseLeave={e => { if (!isActive) { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = "rgba(15,23,42,.45)"; } }}
     >
-      <item.icon
-        className={cn(
-          "shrink-0 transition-opacity",
-          collapsed ? "w-5 h-5" : "w-4.5 h-4.5",
-          isActive ? "text-primary opacity-100" : "text-muted-foreground opacity-60 group-hover:opacity-100"
-        )}
-      />
+      {/* Active indicator */}
+      {isActive && <div style={{ position:"absolute", left:0, top:"50%", transform:"translateY(-50%)", width:3, height:18, background:AMBER, borderRadius:"0 3px 3px 0" }} />}
+
+      <item.icon style={{ width:16, height:16, flexShrink:0, color: isActive ? AMBER : "inherit", opacity: isActive ? 1 : 0.7 }} />
+
       {!collapsed && (
         <>
-          <span className="flex-1 truncate tracking-tight">{item.label}</span>
+          <span style={{ flex:1, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{item.label}</span>
           {item.badge && (
-            <span className="px-1.5 py-0.5 text-[10px] font-bold rounded bg-primary/10 text-primary">
+            <span style={{ padding:"1px 7px", fontSize:10, fontWeight:800, borderRadius:100, background:`${AMBER}18`, color:AMBER, border:`1px solid ${AMBER}30` }}>
               {item.badge}
             </span>
           )}
-          {isActive && <div className="absolute left-0 top-1/2 -translate-y-1/2 w-0.5 h-5 bg-primary rounded-r-full" />}
         </>
       )}
+
       {collapsed && item.badge && (
-        <span className="absolute top-2 right-2 w-4 h-4 text-[9px] font-black rounded-full bg-primary text-white flex items-center justify-center ring-2 ring-sidebar shadow-lg">
+        <span style={{ position:"absolute", top:6, right:6, width:16, height:16, fontSize:9, fontWeight:900, borderRadius:"50%", background:AMBER, color:NAVY, display:"flex", alignItems:"center", justifyContent:"center" }}>
           {item.badge}
         </span>
       )}
@@ -131,7 +107,7 @@ function NavItem({ item, isActive, collapsed, onClick }) {
       <TooltipProvider delayDuration={0}>
         <Tooltip>
           <TooltipTrigger asChild>{link}</TooltipTrigger>
-          <TooltipContent side="right" className="text-xs font-semibold">
+          <TooltipContent side="right" style={{ fontSize:12, fontWeight:600, background:NAVY2, color:"#0f172a", border:`1px solid rgba(15,23,42,.08)` }}>
             {item.label}
           </TooltipContent>
         </Tooltip>
@@ -141,72 +117,44 @@ function NavItem({ item, isActive, collapsed, onClick }) {
   return link;
 }
 
+/* ── SIDEBAR ── */
 export function DashboardSidebar() {
   const { user, logout } = useUser();
   const location = useLocation();
   const navigate = useNavigate();
   const { collapsed, setCollapsed, mobileOpen, closeMobile } = useSidebar();
-
   const [unreadCount, setUnreadCount] = useState(0);
   const [appCount, setAppCount] = useState(0);
 
   useEffect(() => {
     if (!user) return;
-
     const fetchCounts = async () => {
       try {
-        // Fetch Notifications
         const notifs = await api.listNotifications({ unread_only: true });
         setUnreadCount(notifs.length);
-
-        // Fetch Applications for Students/JobSeekers
         if (user.role === "student" || user.role === "jobseeker") {
           const apps = await api.myApplications();
           setAppCount(apps.length);
         }
-      } catch (err) {
-        console.error("Sidebar count fetch error:", err);
-      }
+      } catch {}
     };
-
     fetchCounts();
-    const interval = setInterval(fetchCounts, 15000); // 15s for more responsive feel
-    return () => clearInterval(interval);
-  }, [user, location.pathname]); // Refresh on navigation too
+    const iv = setInterval(fetchCounts, 15000);
+    return () => clearInterval(iv);
+  }, [user, location.pathname]);
 
   if (!user) return null;
 
-  const filteredItems = navItems.filter((item) => item.roles.includes(user.role)).map(item => {
-    if (item.label === "Notifications") {
-      return { ...item, badge: formatBadge(unreadCount) };
-    }
-    if (item.label === "My Applications") {
-      return { ...item, badge: formatBadge(appCount) };
-    }
-    return item;
-  });
+  const role = ROLE_COLORS[user.role] || ROLE_COLORS.jobseeker;
+  const initials = user.name?.charAt(0)?.toUpperCase() || "U";
 
-  const getRoleBadge = () => {
-    switch (user.role) {
-      case "student": return { bg: "bg-purple-500/20", text: "text-purple-400", label: "Student" };
-      case "jobseeker": return { bg: "bg-primary/20", text: "text-primary", label: "Job Seeker" };
-      case "hr": return { bg: "bg-teal-500/20", text: "text-teal-400", label: "HR" };
-      case "admin": return { bg: "bg-amber-500/20", text: "text-amber-400", label: "Admin" };
-      default: return { bg: "bg-muted", text: "text-muted-foreground", label: user.role };
-    }
-  };
-  const roleBadge = getRoleBadge();
-
-  const handleLinkClick = (e, href) => {
-    const isCandidate = user.role === "student" || user.role === "jobseeker";
-    const isIncomplete = (user.profileCompletion || 0) < 90;
-    if (isCandidate && isIncomplete && href !== "/dashboard/profile") {
-      e.preventDefault();
-      toast.error("Please complete your profile (90%+) to unlock this feature");
-      navigate("/dashboard/profile");
-    }
-    closeMobile();
-  };
+  const filteredItems = navItems
+    .filter(item => item.roles.includes(user.role))
+    .map(item => {
+      if (item.label === "Notifications") return { ...item, badge: formatBadge(unreadCount) };
+      if (item.label === "My Applications") return { ...item, badge: formatBadge(appCount) };
+      return item;
+    });
 
   const grouped = filteredItems.reduce((acc, item) => {
     if (!acc[item.category]) acc[item.category] = [];
@@ -214,85 +162,96 @@ export function DashboardSidebar() {
     return acc;
   }, {});
 
-  const sidebarContent = (
-    <aside
-      className={cn(
-        "h-screen bg-sidebar-background text-sidebar-foreground flex flex-col border-r border-sidebar-border transition-all duration-300 ease-in-out",
-        collapsed ? "w-16" : "w-64"
-      )}
-    >
-      {/* Logo + Collapse toggle */}
-      <div className={cn(
-        "flex items-center",
-        collapsed ? "px-3 py-6 justify-center" : "px-6 py-6 justify-between"
-      )}>
-        {!collapsed && (
-          <Link to="/" className="flex items-center">
-            <img src={sidebarLogo} alt="CareerCompass" className="h-6 w-auto" />
+  const handleLinkClick = (e, href) => {
+    const isCandidate = user.role === "student" || user.role === "jobseeker";
+    if (isCandidate && (user.profileCompletion || 0) < 90 && href !== "/dashboard/profile") {
+      e.preventDefault();
+      toast.error("Complete your profile (90%+) to unlock this feature");
+      navigate("/dashboard/profile");
+    }
+    closeMobile();
+  };
+
+  const SidebarInner = ({ mobile = false }) => (
+    <aside style={{
+      height: "100vh", display:"flex", flexDirection:"column",
+      background: NAVY2, borderRight:`1px solid rgba(15,23,42,.06)`,
+      width: mobile ? 272 : collapsed ? 64 : 240,
+      transition: "width .3s cubic-bezier(.22,1,.36,1)",
+      overflowX: "hidden",
+    }}>
+
+      {/* ── Logo row ── */}
+      <div style={{ display:"flex", alignItems:"center", justifyContent: collapsed && !mobile ? "center" : "space-between", padding: collapsed && !mobile ? "20px 12px" : "20px 16px", borderBottom:`1px solid rgba(15,23,42,.05)` }}>
+        {(!collapsed || mobile) && (
+          <Link to="/" style={{ display:"flex", alignItems:"center", gap:8, textDecoration:"none" }}>
+            <img src={sidebarLogo} alt="Nexzibyte" style={{ height:24, width:"auto" }} />
+            <span style={{ fontWeight:700, fontSize:14, color:"#0f172a", fontFamily:"'Space Grotesk',sans-serif", letterSpacing:"-.02em" }}>Nexzibyte</span>
           </Link>
         )}
-        <button
-          onClick={() => setCollapsed(!collapsed)}
-          className="hidden lg:flex w-8 h-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground transition-all duration-200"
-          aria-label="Toggle sidebar"
-        >
-          {collapsed ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
-        </button>
+        {mobile ? (
+          <button onClick={closeMobile} style={{ width:30, height:30, borderRadius:8, background:"rgba(15,23,42,.06)", border:"none", cursor:"pointer", color:"rgba(15,23,42,.4)", display:"flex", alignItems:"center", justifyContent:"center" }}>
+            <X style={{ width:16, height:16 }} />
+          </button>
+        ) : (
+          <button onClick={() => setCollapsed(!collapsed)} style={{ width:28, height:28, borderRadius:8, background:"rgba(15,23,42,.06)", border:"none", cursor:"pointer", color:"rgba(15,23,42,.4)", display:"flex", alignItems:"center", justifyContent:"center", transition:"all .2s" }}
+            onMouseEnter={e => { e.currentTarget.style.background="rgba(15,23,42,.1)"; e.currentTarget.style.color=AMBER; }}
+            onMouseLeave={e => { e.currentTarget.style.background="rgba(15,23,42,.06)"; e.currentTarget.style.color="rgba(15,23,42,.4)"; }}>
+            {collapsed ? <PanelLeftOpen style={{ width:14, height:14 }} /> : <PanelLeftClose style={{ width:14, height:14 }} />}
+          </button>
+        )}
       </div>
 
-      {/* User Info */}
-      {!collapsed && (
-        <div className="px-4 py-4">
-          <div className="p-3 rounded-xl bg-secondary/50 border border-border/50 flex items-center gap-3 group cursor-pointer transition-all duration-200">
-            <div className="w-9 h-9 rounded-lg bg-primary flex items-center justify-center text-white font-bold text-sm shrink-0">
-              {user.name?.charAt(0)?.toUpperCase() || "U"}
+      {/* ── User card ── */}
+      {(!collapsed || mobile) && (
+        <div style={{ padding:"12px 12px 8px" }}>
+          <div style={{ padding:"10px 12px", borderRadius:12, background:`rgba(15,23,42,.04)`, border:`1px solid rgba(15,23,42,.07)`, display:"flex", alignItems:"center", gap:10 }}>
+            <div style={{ width:34, height:34, borderRadius:10, background:`linear-gradient(135deg,${AMBER},${AMBER2})`, display:"flex", alignItems:"center", justifyContent:"center", color:NAVY, fontWeight:800, fontSize:14, flexShrink:0, boxShadow:`0 4px 12px ${AMBER}40` }}>
+              {initials}
             </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold text-foreground truncate tracking-tight">{user.name}</p>
-              <div className={cn("inline-flex items-center gap-1.5 text-[10px] font-medium px-1.5 py-0.5 rounded-md mt-0.5", roleBadge.bg, roleBadge.text)}>
-                {roleBadge.label}
-              </div>
+            <div style={{ flex:1, minWidth:0 }}>
+              <p style={{ fontSize:13, fontWeight:700, color:"#0f172a", marginBottom:2, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{user.name}</p>
+              <span style={{ display:"inline-flex", alignItems:"center", gap:4, padding:"2px 8px", borderRadius:100, fontSize:9, fontWeight:800, letterSpacing:".08em", textTransform:"uppercase", background:role.bg, color:role.color, border:`1px solid ${role.color}30` }}>
+                <span style={{ width:4, height:4, borderRadius:"50%", background:role.color, display:"inline-block" }} />
+                {role.label}
+              </span>
             </div>
           </div>
         </div>
       )}
 
-      {/* Collapsed user avatar */}
-      {collapsed && (
-        <div className="px-3 py-3 flex justify-center">
+      {/* Collapsed avatar */}
+      {collapsed && !mobile && (
+        <div style={{ display:"flex", justifyContent:"center", padding:"8px 0" }}>
           <TooltipProvider delayDuration={0}>
             <Tooltip>
               <TooltipTrigger>
-                <div className="w-9 h-9 rounded-full bg-sidebar-primary flex items-center justify-center text-white font-bold text-sm ring-2 ring-sidebar-primary/30">
-                  {user.name?.charAt(0)?.toUpperCase() || "U"}
-                </div>
+                <div style={{ width:34, height:34, borderRadius:10, background:`linear-gradient(135deg,${AMBER},${AMBER2})`, display:"flex", alignItems:"center", justifyContent:"center", color:NAVY, fontWeight:800, fontSize:14 }}>{initials}</div>
               </TooltipTrigger>
-              <TooltipContent side="right" className="text-xs">
-                {user.name} • {roleBadge.label}
+              <TooltipContent side="right" style={{ fontSize:11, background:NAVY2, color:"#0f172a", border:`1px solid rgba(15,23,42,.1)` }}>
+                {user.name} · {role.label}
               </TooltipContent>
             </Tooltip>
           </TooltipProvider>
         </div>
       )}
 
-      {/* Navigation */}
-      <nav className="flex-1 overflow-y-auto px-2 pb-2 sidebar-scroll">
+      {/* ── Navigation ── */}
+      <nav style={{ flex:1, overflowY:"auto", padding:"8px 8px 8px", scrollbarWidth:"thin", scrollbarColor:"rgba(245,166,35,.15) transparent" }}>
         {Object.entries(grouped).map(([category, items]) => (
-          <div key={category} className="mb-4 last:mb-0">
-            {!collapsed && (
-              <h4 className="px-3 mb-2 mt-4 text-[10px] font-bold text-muted-foreground/50 uppercase tracking-widest">
-                {category}
-              </h4>
+          <div key={category} style={{ marginBottom:4 }}>
+            {(!collapsed || mobile) && (
+              <p style={{ padding:"8px 12px 4px", fontSize:10, fontWeight:700, color:"rgba(15,23,42,.2)", letterSpacing:".14em", textTransform:"uppercase" }}>{category}</p>
             )}
-            {collapsed && <div className="my-2 mx-2 border-t border-sidebar-border/40" />}
-            <ul className="space-y-0.5">
-              {items.map((item) => (
+            {collapsed && !mobile && <div style={{ height:1, background:"rgba(15,23,42,.05)", margin:"6px 8px" }} />}
+            <ul style={{ listStyle:"none", padding:0, margin:0, display:"flex", flexDirection:"column", gap:2 }}>
+              {items.map(item => (
                 <li key={item.href}>
                   <NavItem
                     item={item}
                     isActive={location.pathname === item.href}
-                    collapsed={collapsed}
-                    onClick={(e) => handleLinkClick(e, item.href)}
+                    collapsed={collapsed && !mobile}
+                    onClick={e => handleLinkClick(e, item.href)}
                   />
                 </li>
               ))}
@@ -301,127 +260,48 @@ export function DashboardSidebar() {
         ))}
       </nav>
 
-      {/* Logout */}
-      <div className={cn("border-t border-sidebar-border/50 p-2", collapsed ? "flex justify-center" : "")}>
-        {collapsed ? (
+      {/* ── Logout ── */}
+      <div style={{ borderTop:`1px solid rgba(15,23,42,.05)`, padding:8 }}>
+        {collapsed && !mobile ? (
           <TooltipProvider delayDuration={0}>
             <Tooltip>
               <TooltipTrigger asChild>
-                <button
-                  onClick={logout}
-                  className="w-10 h-10 flex items-center justify-center rounded-lg text-sidebar-foreground/40 hover:bg-destructive/10 hover:text-red-400 transition-colors"
-                >
-                  <LogOut className="w-5 h-5" />
+                <button onClick={logout} style={{ width:"100%", height:40, borderRadius:10, background:"none", border:"none", cursor:"pointer", color:"rgba(15,23,42,.3)", display:"flex", alignItems:"center", justifyContent:"center", transition:"all .2s" }}
+                  onMouseEnter={e => { e.currentTarget.style.background="rgba(255,80,80,.1)"; e.currentTarget.style.color="#F87171"; }}
+                  onMouseLeave={e => { e.currentTarget.style.background="none"; e.currentTarget.style.color="rgba(15,23,42,.3)"; }}>
+                  <LogOut style={{ width:16, height:16 }} />
                 </button>
               </TooltipTrigger>
-              <TooltipContent side="right" className="text-xs">Sign Out</TooltipContent>
+              <TooltipContent side="right" style={{ fontSize:11, background:NAVY2, color:"#0f172a", border:`1px solid rgba(15,23,42,.1)` }}>Sign Out</TooltipContent>
             </Tooltip>
           </TooltipProvider>
         ) : (
-          <button
-            onClick={logout}
-            className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-semibold text-sidebar-foreground/50 hover:bg-destructive/10 hover:text-red-400 transition-all group"
-          >
-            <LogOut className="w-4 h-4 group-hover:scale-110 transition-transform" />
+          <button onClick={logout} style={{ width:"100%", display:"flex", alignItems:"center", gap:10, padding:"10px 12px", borderRadius:10, background:"none", border:"none", cursor:"pointer", color:"rgba(15,23,42,.3)", fontSize:13, fontWeight:600, transition:"all .2s" }}
+            onMouseEnter={e => { e.currentTarget.style.background="rgba(255,80,80,.1)"; e.currentTarget.style.color="#F87171"; }}
+            onMouseLeave={e => { e.currentTarget.style.background="none"; e.currentTarget.style.color="rgba(15,23,42,.3)"; }}>
+            <LogOut style={{ width:15, height:15 }} />
             Sign Out
           </button>
         )}
       </div>
-
-      <style dangerouslySetInnerHTML={{
-        __html: `
-        .sidebar-scroll::-webkit-scrollbar { width: 3px; }
-        .sidebar-scroll::-webkit-scrollbar-track { background: transparent; }
-        .sidebar-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.06); border-radius: 10px; }
-        .sidebar-scroll::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.12); }
-      `}} />
     </aside>
   );
 
   return (
     <>
-      {/* Desktop sidebar */}
-      <div className="hidden lg:block fixed left-0 top-0 h-screen z-40">
-        {sidebarContent}
+      {/* Desktop */}
+      <div className="hidden lg:block" style={{ position:"fixed", left:0, top:0, height:"100vh", zIndex:40 }}>
+        <SidebarInner />
       </div>
 
-      {/* Mobile drawer backdrop */}
+      {/* Mobile backdrop */}
       {mobileOpen && (
-        <div
-          className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 lg:hidden"
-          onClick={closeMobile}
-        />
+        <div style={{ position:"fixed", inset:0, background:"rgba(0,0,0,.7)", backdropFilter:"blur(4px)", zIndex:40 }} className="lg:hidden" onClick={closeMobile} />
       )}
 
       {/* Mobile drawer */}
-      <div className={cn(
-        "fixed left-0 top-0 h-screen z-50 lg:hidden transition-transform duration-300 ease-in-out",
-        mobileOpen ? "translate-x-0" : "-translate-x-full"
-      )}>
-        {/* Force non-collapsed on mobile */}
-        <div className="h-screen bg-sidebar text-sidebar-foreground flex flex-col border-r border-sidebar-border shadow-2xl w-72">
-          {/* Mobile header */}
-          <div className="flex items-center justify-between px-6 py-6 border-b border-sidebar-border/30 bg-sidebar/50">
-            <Link to="/" onClick={closeMobile} className="group">
-              <img src={sidebarLogo} alt="CareerCompass" className="h-8 w-auto transition-transform group-hover:scale-105" />
-            </Link>
-            <button
-              onClick={closeMobile}
-              className="w-9 h-9 flex items-center justify-center rounded-xl bg-sidebar-accent/50 text-sidebar-foreground/40 hover:bg-rose-500/10 hover:text-rose-400 transition-all border border-sidebar-border/20 shadow-inner"
-            >
-              <X className="w-5 h-5" />
-            </button>
-          </div>
-
-          {/* User Info */}
-          <div className="px-4 py-6">
-            <div className="p-4 rounded-[2rem] bg-gradient-to-br from-sidebar-accent/40 to-sidebar-accent/10 border border-sidebar-border/30 flex items-center gap-4">
-              <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-primary to-primary/80 flex items-center justify-center text-white font-black text-base shadow-lg shadow-primary/20 shrink-0">
-                {user.name?.charAt(0)?.toUpperCase() || "U"}
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-black text-white truncate tracking-tight">{user.name}</p>
-                <div className={cn("inline-flex items-center gap-1.5 text-[9px] uppercase tracking-[1.5px] font-black px-2 py-0.5 rounded-lg mt-1", roleBadge.bg, roleBadge.text)}>
-                  <div className={cn("w-1 h-1 rounded-full animate-pulse", roleBadge.text.replace('text-', 'bg-'))} />
-                  {roleBadge.label}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Nav */}
-          <nav className="flex-1 overflow-y-auto px-2 pb-2 sidebar-scroll">
-            {Object.entries(grouped).map(([category, items]) => (
-              <div key={category} className="mb-4 last:mb-0">
-                <h4 className="px-3 mb-1.5 text-[9px] font-black text-sidebar-foreground/25 uppercase tracking-[2.5px]">
-                  {category}
-                </h4>
-                <ul className="space-y-0.5">
-                  {items.map((item) => (
-                    <li key={item.href}>
-                      <NavItem
-                        item={item}
-                        isActive={location.pathname === item.href}
-                        collapsed={false}
-                        onClick={(e) => handleLinkClick(e, item.href)}
-                      />
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </nav>
-
-          <div className="border-t border-sidebar-border/50 p-4">
-            <button
-              onClick={() => { logout(); closeMobile(); }}
-              className="w-full flex items-center gap-3 px-4 py-3.5 rounded-xl text-sm font-black uppercase tracking-widest text-sidebar-foreground/50 hover:bg-destructive/10 hover:text-rose-400 transition-all group"
-            >
-              <LogOut className="w-4.5 h-4.5 group-hover:scale-110 transition-transform" />
-              Sign Out
-            </button>
-          </div>
-        </div>
+      <div style={{ position:"fixed", left:0, top:0, height:"100vh", zIndex:50, transform: mobileOpen ? "translateX(0)" : "translateX(-100%)", transition:"transform .3s cubic-bezier(.22,1,.36,1)" }} className="lg:hidden">
+        <SidebarInner mobile={true} />
       </div>
     </>
   );

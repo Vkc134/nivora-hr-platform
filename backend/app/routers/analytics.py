@@ -5,6 +5,7 @@ from app.models import User, Job, Application, Promotion, AppRole, Profile
 from app.schemas import AnalyticsPlatformStats, UserDistributionStats, MonthlyTrend
 from app.auth_utils import require_role
 from app.services.match_engine import calculate_ai_match_score
+from app.profile_utils import get_profile_by_user
 
 router = APIRouter()
 
@@ -144,6 +145,9 @@ async def get_hr_stats(
         "trends": trends
     }
 
+from app.profile_utils import get_profile_by_user
+# ... existing imports
+
 @router.get("/user")
 async def get_user_stats(
     current_user: User = Depends(require_role(AppRole.student, AppRole.jobseeker, AppRole.admin))
@@ -157,8 +161,10 @@ async def get_user_stats(
     ).count()
     
     # 2. Real Profile Views
-    profile = await Profile.find_one(Profile.user_id == current_user.id)
-    views = profile.profile_views if profile else 0
+    profile = await get_profile_by_user(current_user)
+    # Safely get views or default to 0
+    views = getattr(profile, "profile_views", 0) if profile else 0
+
     
     # 3. Real Job Matches & AI Score
     # Fetch active jobs (limited to latest 100 for performance in this demo/init phase)

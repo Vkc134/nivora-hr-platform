@@ -1,4 +1,4 @@
-# Career Compass AI - Technical Blueprint & Documentation
+# Nexzibyte - Technical Blueprint & Documentation
 
 ## 1. PROJECT OVERVIEW
 - **Project Purpose**: An AI-powered career discovery and management platform designed to connect students and job seekers with opportunities while providing automated job scraping and AI-driven career guidance.

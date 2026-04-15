@@ -92,7 +92,7 @@ export function SubscriptionContent() {
                 key: orderData.key_id,
                 amount: orderData.amount * 100,
                 currency: orderData.currency,
-                name: "Career Compass AI",
+                name: "Nexzibyte",
                 description: `Upgrade to ${plan.name}`,
                 order_id: orderData.order_id,
                 handler: async function (response) {

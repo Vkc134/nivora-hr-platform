@@ -10,7 +10,7 @@ from uuid import UUID
 from typing import List, Optional
 from datetime import datetime
 
-from app.notify_utils import notify_all_users, notify_admins, create_notification
+from app.notify_utils import notify_all_users, notify_admins, broadcast_notification
 from app.models import NotificationType
 
 router = APIRouter()
@@ -209,7 +209,7 @@ async def review_submission(
     
     # Notify student about review
     if sub.submission_status != old_status:
-        await create_notification(
+        await broadcast_notification(
             user_id=sub.user_id,
             title="Task Review Updated",
             message=f"Your submission for '{task.title if task else 'Project'}' has been {sub.submission_status}.",

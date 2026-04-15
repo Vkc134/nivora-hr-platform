@@ -2,8 +2,8 @@ from datetime import datetime
 from typing import Optional, List, Union
 from uuid import UUID
 import re
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
-from app.models import User, Job, Application, AppRole, Company, Profile
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, BackgroundTasks
+from app.models import User, Job, Application, AppRole, Company, Profile, OrganizationUser
 from app.schemas import JobCreate, JobUpdate, JobOut, CompanyOut, JobPublicView
 from app.auth_utils import get_current_user, get_optional_user, require_role, get_user_role
 from app.audit_utils import log_action
@@ -11,6 +11,7 @@ from app.audit_utils import log_action
 from app.notify_utils import notify_all_users
 from app.models import NotificationType
 from app.services.match_engine import calculate_ai_match_score
+from app.profile_utils import get_profile_by_user
 
 router = APIRouter()
 
@@ -59,7 +60,7 @@ async def list_jobs(
     is_candidate = current_user.role in (AppRole.student, AppRole.jobseeker)
     if is_candidate:
         try:
-            caller_profile = await Profile.find_one(Profile.user_id == current_user.id)
+            caller_profile = await get_profile_by_user(current_user)
         except Exception:
             caller_profile = None
 
@@ -108,7 +109,26 @@ async def list_jobs(
 async def list_my_jobs(
     user: User = Depends(require_role(AppRole.hr, AppRole.admin)),
 ):
-    jobs = await Job.find(Job.created_by == user.id).sort(-Job.created_at).to_list()
+    # Determine if user is a manager or admin
+    is_manager_or_admin = user.role == AppRole.admin
+    
+    if not is_manager_or_admin and user.company_id:
+        org_user = await OrganizationUser.find_one(
+            OrganizationUser.company_id == user.company_id,
+            OrganizationUser.user_id == user.id
+        )
+        if org_user and (org_user.role == "manager" or org_user.company_role == "manager"):
+            is_manager_or_admin = True
+
+    if is_manager_or_admin and user.company_id:
+        # Managers/Admins see all company jobs
+        company_members = await User.find(User.company_id == user.company_id).to_list()
+        member_ids = [m.id for m in company_members]
+        jobs = await Job.find({"created_by": {"$in": member_ids}}).sort(-Job.created_at).to_list()
+    else:
+        # Regular recruiters only see their own jobs
+        jobs = await Job.find(Job.created_by == user.id).sort(-Job.created_at).to_list()
+
     
     result = []
     for job in jobs:
@@ -155,7 +175,7 @@ async def get_job(
     if is_candidate:
         # 1. AI Match Score
         try:
-            profile = await Profile.find_one(Profile.user_id == current_user.id)
+            profile = await get_profile_by_user(current_user)
             score = calculate_ai_match_score(profile, job)
             job_out.ai_match_score = score
         except Exception:
@@ -185,9 +205,14 @@ async def get_job(
 async def create_job(
     data: JobCreate,
     request: Request,
+    background_tasks: BackgroundTasks,
     user: User = Depends(require_role(AppRole.hr, AppRole.admin)),
 ):
-    job = Job(**data.model_dump(), created_by=user.id)
+    job_data = data.model_dump()
+    if not job_data.get("company_id") and user.company_id:
+        job_data["company_id"] = user.company_id
+        
+    job = Job(**job_data, created_by=user.id)
     await job.insert()
     
     await log_action(
@@ -198,17 +223,58 @@ async def create_job(
         request=request
     )
     
-    # Notify all users about new job
-    await notify_all_users(
-        title="New Job Opportunity!",
-        message=f"{job.title} has just been posted. Check it out!",
-        notif_type=NotificationType.workflow,
-        action_url=f"/dashboard/jobs/{job.id}",
+    # Notify candidates about new job in background to prevent timeout
+    background_tasks.add_task(
+        notify_candidates_about_job,
+        job_title=job.title,
+        job_id=job.id,
         exclude_user_id=user.id
     )
     
     return JobOut.model_validate(job)
 
+
+async def notify_candidates_about_job(job_title: str, job_id: UUID, exclude_user_id: UUID):
+    try:
+        from app.notify_utils import broadcast_notification
+        from app.models import NotificationType
+        from app.services.email_service import send_email
+        
+        # Safe query processing
+        users = await User.find_all().to_list()
+        
+        for user in users:
+            if user.role not in [AppRole.jobseeker, AppRole.student]:
+                continue
+            if str(user.id) == str(exclude_user_id):
+                continue
+                
+            # 1. Send WebSocket / Platform Notification
+            try:
+                await broadcast_notification(
+                    user_id=user.id,
+                    title="New Job Opportunity!",
+                    message=f"{job_title} has just been posted. Check it out!",
+                    notif_type=NotificationType.workflow,
+                    action_url=f"/dashboard/jobs/{job_id}"
+                )
+            except Exception as e:
+                print(f"WS notification failed for {user.id}: {e}")
+                
+            # 2. Send Real Email Alert
+            try:
+                await send_email(
+                    to_email=user.email,
+                    subject=f"New Job Posted: {job_title}",
+                    body=f"Hi,\n\nA new job '{job_title}' has just been listed on Nexzibyte.\n\nCheck it out here: http://localhost:8080/dashboard/jobs/{job_id}\n\nGood luck!",
+                    user_id=user.id,
+                    template_name="new_job_alert"
+                )
+            except Exception as e:
+                print(f"Email failed for {user.id}: {e}")
+                
+    except Exception as e:
+        print(f"Error notifying candidates about new job: {e}")
 
 @router.put("/{job_id}", response_model=JobOut)
 async def update_job(
@@ -217,11 +283,15 @@ async def update_job(
     request: Request,
     user: User = Depends(require_role(AppRole.hr, AppRole.admin)),
 ):
-    job = await Job.find_one(Job.id == job_id)
+    job = await Job.get(job_id)
     if not job:
         raise HTTPException(status_code=404, detail="Job not found")
 
-    if job.created_by != user.id and user.role != AppRole.admin:
+    is_creator = str(job.created_by) == str(user.id)
+    is_same_company = user.company_id and job.company_id and str(user.company_id) == str(job.company_id)
+    is_admin = user.role == AppRole.admin
+
+    if not is_creator and not is_same_company and not is_admin:
         raise HTTPException(status_code=403, detail="Not authorized")
 
     update_data = data.model_dump(exclude_unset=True)
@@ -249,12 +319,27 @@ async def delete_job(
     request: Request,
     user: User = Depends(require_role(AppRole.hr, AppRole.admin)),
 ):
-    job = await Job.find_one(Job.id == job_id)
+    job = await Job.get(job_id)
     if not job:
         raise HTTPException(status_code=404, detail="Job not found")
 
-    if job.created_by != user.id and user.role != AppRole.admin:
-        raise HTTPException(status_code=403, detail="Not authorized")
+    is_creator = str(job.created_by) == str(user.id)
+    
+    # Check if user is a manager in the company
+    is_manager = False
+    if user.company_id and job.company_id and str(user.company_id) == str(job.company_id):
+        # Fetch organization user role
+        org_user = await OrganizationUser.find_one(
+            OrganizationUser.company_id == job.company_id,
+            OrganizationUser.user_id == user.id
+        )
+        if org_user and (org_user.role == "manager" or org_user.company_role == "manager"):
+            is_manager = True
+
+    is_admin = user.role == AppRole.admin
+
+    if not is_creator and not is_manager and not is_admin:
+        raise HTTPException(status_code=403, detail="Only the original creator or a Company Manager can delete this job.")
 
     await job.delete()
     

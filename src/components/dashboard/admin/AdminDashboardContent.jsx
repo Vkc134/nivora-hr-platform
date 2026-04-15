@@ -98,6 +98,10 @@ export function AdminDashboardContent({ defaultRole = "all" }) {
     const [isAddUserOpen, setIsAddUserOpen] = useState(false);
 
     const fetchUsers = async () => {
+        // Guard: ensure token is available before making authenticated request
+        if (!api.getToken()) {
+            return;
+        }
         try {
             setLoading(true);
             let data;
@@ -112,7 +116,10 @@ export function AdminDashboardContent({ defaultRole = "all" }) {
             }
             setUsers(data);
         } catch (err) {
-            toast.error("Failed to load users: " + err.message);
+            // Silently ignore 401 — happens during brief auth initialization window
+            if (!err.message?.includes("401") && !err.message?.includes("Unauthorized") && !err.message?.includes("Could not validate")) {
+                toast.error("Failed to load users: " + err.message);
+            }
         } finally {
             setLoading(false);
         }
@@ -137,8 +144,12 @@ export function AdminDashboardContent({ defaultRole = "all" }) {
 
     useEffect(() => {
         setRoleFilter(defaultRole);
-        fetchUsers();
-        fetchAnalytics();
+        // Small delay to allow auth context to fully initialize before fetching
+        const timer = setTimeout(() => {
+            fetchUsers();
+            fetchAnalytics();
+        }, 100);
+        return () => clearTimeout(timer);
     }, [defaultRole]);
 
     const handleDeleteUser = async (id) => {

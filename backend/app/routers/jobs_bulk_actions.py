@@ -3,7 +3,7 @@ from typing import List
 from uuid import UUID
 from pydantic import BaseModel
 
-from app.models import User, Job, AppRole
+from app.models import User, Job, AppRole, OrganizationUser
 from app.auth_utils import require_role
 from app.audit_utils import log_action
 
@@ -29,13 +29,30 @@ async def bulk_delete_jobs(
     errors = []
     
     for job_id in data.job_ids:
-        job = await Job.find_one(Job.id == job_id)
+        # Use a more direct query for the document
+        job = await Job.get(job_id)
         if not job:
             errors.append(f"Job {job_id} not found")
             continue
             
-        if job.created_by != current_user.id and current_user.role != AppRole.admin:
-            errors.append(f"Not authorized to delete job {job_id}")
+        # Robust ID comparison
+        is_creator = str(job.created_by) == str(current_user.id)
+        
+        # Check if user is a manager in the company
+        is_manager = False
+        if current_user.company_id and job.company_id and str(current_user.company_id) == str(job.company_id):
+            # Fetch organization user role
+            org_user = await OrganizationUser.find_one(
+                OrganizationUser.company_id == job.company_id,
+                OrganizationUser.user_id == current_user.id
+            )
+            if org_user and (org_user.role == "manager" or org_user.company_role == "manager"):
+                is_manager = True
+
+        is_admin = current_user.role == AppRole.admin
+        
+        if not is_creator and not is_manager and not is_admin:
+            errors.append(f"Not authorized to delete job {job_id} (Only creators or managers can delete)")
             continue
             
         await job.delete()

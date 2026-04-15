@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, status, Request
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, status, Request, BackgroundTasks
 from typing import List, Optional
 import json
 import csv
@@ -18,6 +18,7 @@ MAX_FILE_SIZE = 5 * 1024 * 1024  # 5MB
 @router.post("/bulk-upload")
 async def bulk_upload_jobs(
     request: Request,
+    background_tasks: BackgroundTasks,
     file: UploadFile = File(...),
     current_user: User = Depends(require_role(AppRole.hr))
 ):
@@ -135,9 +136,56 @@ async def bulk_upload_jobs(
                 "message": str(e)
             })
 
+    # 5. Notify candidates about bulk upload (single summary alert)
+    if successful > 0:
+        background_tasks.add_task(
+            notify_candidates_about_bulk_jobs,
+            successful_count=successful,
+            company_name=current_user.company_id or "A company",
+            exclude_user_id=current_user.id
+        )
+
     return {
         "total_rows": len(jobs_data),
         "successful": successful,
         "failed": failed,
         "errors": errors
     }
+
+async def notify_candidates_about_bulk_jobs(successful_count: int, company_name: str, exclude_user_id: UUID):
+    try:
+        from app.notify_utils import broadcast_notification
+        from app.models import NotificationType, AppRole, User
+        from app.services.email_service import send_email
+        
+        users = await User.find_all().to_list()
+        
+        for user in users:
+            if user.role not in [AppRole.jobseeker, AppRole.student]:
+                continue
+            if str(user.id) == str(exclude_user_id):
+                continue
+                
+            try:
+                await broadcast_notification(
+                    user_id=user.id,
+                    title="Mass Hiring Alert! 🚀",
+                    message=f"{successful_count} new jobs have just been posted! Check them out.",
+                    notif_type=NotificationType.workflow,
+                    action_url="/dashboard/jobs"
+                )
+            except Exception as e:
+                print(f"WS bulk notification failed for {user.id}: {e}")
+                
+            try:
+                await send_email(
+                    to_email=user.email,
+                    subject=f"Multiple New Jobs Available!",
+                    body=f"Hi,\n\n{successful_count} new job openings have just been listed on Nexzibyte.\n\nLog in now to apply: http://localhost:8080/dashboard/jobs\n\nGood luck!",
+                    user_id=user.id,
+                    template_name="new_job_alert"
+                )
+            except Exception as e:
+                print(f"Bulk Email failed for {user.id}: {e}")
+    except Exception as e:
+        print(f"Error notifying candidates about bulk jobs: {e}")

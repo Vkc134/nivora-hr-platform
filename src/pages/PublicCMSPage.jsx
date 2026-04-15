@@ -57,7 +57,7 @@ const PublicCMSPage = () => {
             {/* Simple Top Nav */}
             <nav className="border-b bg-card/50 backdrop-blur-md sticky top-0 z-50">
                 <div className="container mx-auto px-4 h-16 flex items-center justify-between">
-                    <Link to="/" className="text-xl font-bold text-primary">Career Compass AI</Link>
+                    <Link to="/" className="text-xl font-bold text-primary">Nexzibyte</Link>
                     <Button variant="ghost" asChild>
                         <Link to="/login">Login</Link>
                     </Button>

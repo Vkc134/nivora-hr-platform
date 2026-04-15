@@ -1,14 +1,14 @@
 from typing import List, Optional
 from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Request, BackgroundTasks, UploadFile, File, Form
-from app.models import User, Application, Job, AppRole, Profile
-from app.schemas import ApplicationCreate, ApplicationUpdate, ApplicationOut, JobOut, UserOut
+from app.models import User, Application, Job, AppRole, Profile, ApplicationStageHistory
+from app.schemas import ApplicationCreate, ApplicationUpdate, ApplicationOut, JobOut, UserOut, ApplicationStageHistoryOut
 from app.auth_utils import get_current_user, require_role
 from app.audit_utils import log_action
 from app.services.email_service import send_email
-from app.notify_utils import create_notification
+from app.notify_utils import broadcast_notification
 from app.models import NotificationType
-from app.services.match_service import calculate_match
+from app.services.match_engine import calculate_ai_match_score
 from app.services.resume_parser import parse_resume
 import os
 import shutil
@@ -57,6 +57,37 @@ async def job_applications(
     return result
 
 
+@router.get("/{app_id}", response_model=ApplicationOut)
+async def get_application(
+    app_id: UUID,
+    user: User = Depends(get_current_user),
+):
+    app = await Application.find_one(Application.id == app_id)
+    if not app:
+        raise HTTPException(status_code=404, detail="Application not found")
+
+    # Access control: only applicant, job creator HR, or admin
+    job = await Job.find_one(Job.id == app.job_id)
+    if not job:
+        raise HTTPException(status_code=404, detail="Relational job data missing")
+
+    is_owner = app.user_id == user.id
+    is_hr = job.created_by == user.id and user.role == AppRole.hr
+    is_admin = user.role == AppRole.admin
+
+    if not (is_owner or is_hr or is_admin):
+        raise HTTPException(status_code=403, detail="Access denied to this application")
+
+    applicant = await User.find_one(User.id == app.user_id)
+    
+    app_out = ApplicationOut.model_validate(app)
+    app_out.job = JobOut.model_validate(job)
+    if applicant:
+        app_out.user = UserOut.model_validate(applicant)
+        
+    return app_out
+
+
 @router.post("", response_model=ApplicationOut)
 async def apply_to_job(
     data: ApplicationCreate,
@@ -77,7 +108,7 @@ async def apply_to_job(
 
     # --- 1) Fetch Profile & Calculate AI Match ---
     profile = await Profile.find_one(Profile.user_id == user.id)
-    score = calculate_match(profile, job) if profile else 0
+    score = calculate_ai_match_score(profile, job) if profile else 0
     
     # --- 2) Decision Logic (Hybrid System) ---
     if score >= 80:
@@ -101,13 +132,51 @@ async def apply_to_job(
         status=initial_status
     )
     await app.insert()
+
+    # Create initial stage history
+    history = ApplicationStageHistory(
+        application_id=app.id,
+        from_stage="none",
+        to_stage=initial_status,
+        changed_by_user_id=user.id,
+        changed_by_role=user.role,
+        reason="Initial application Match Score: {}%".format(score)
+    )
+    await history.insert()
     
     # --- 3) Notification & Email Flow (Non-Blocking) ---
     
     # Common Emails
     user_name = profile.full_name if profile and profile.full_name else "Candidate"
-    
+    # Notify HR Regardless of initial decision
+    if job.created_by:
+        await broadcast_notification(
+            user_id=job.created_by,
+            title="New Candidate Application",
+            message=f"A candidate (Match: {score}%) applied for your job '{job.title}'.",
+            notif_type=NotificationType.transactional,
+            action_url="/dashboard/candidates"
+        )
+        # Email HR
+        hr_user = await User.find_one(User.id == job.created_by)
+        if hr_user:
+            background_tasks.add_task(
+                send_email,
+                to_email=hr_user.email,
+                subject=f"New Applicant for {job.title}",
+                body=f"Hi,\n\nA new candidate has matched {score}% for your job: {job.title}.\n\nLog in to review: http://localhost:8080/dashboard/candidates",
+                template_name="hr_new_candidate"
+            )
+
     if initial_status == "new":
+        # Notify Student (Shortlisted)
+        await broadcast_notification(
+            user_id=user.id,
+            title="Application Shortlisted! 🚀",
+            message=f"Your application for '{job.title}' passed the AI screening and is now with HR.",
+            notif_type=NotificationType.engagement,
+            action_url="/dashboard/applications"
+        )
         # Email Candidate (Shortlisted)
         background_tasks.add_task(
             send_email,
@@ -117,27 +186,16 @@ async def apply_to_job(
             user_id=user.id,
             template_name="app_shortlisted"
         )
-        # Notify HR
-        if job.created_by:
-            await create_notification(
-                user_id=job.created_by,
-                title="New Qualified Candidate",
-                message=f"A top-matching candidate ({score}%) applied for {job.title}.",
-                notif_type=NotificationType.transactional,
-                action_url="/dashboard/candidates"
-            )
-            # Email HR
-            hr_user = await User.find_one(User.id == job.created_by)
-            if hr_user:
-                background_tasks.add_task(
-                    send_email,
-                    to_email=hr_user.email,
-                    subject="New Qualified Candidate on CloudPyIT",
-                    body=f"Hi,\n\nA new candidate has matched {score}% for your job: {job.title}.\n\nLog in to review: http://localhost:8080/dashboard/candidates",
-                    template_name="hr_new_candidate"
-                )
 
     elif initial_status == "pending_admin_review":
+        # Notify Student (Review)
+        await broadcast_notification(
+            user_id=user.id,
+            title="Application Received",
+            message=f"Your application for '{job.title}' is being reviewed by our team.",
+            notif_type=NotificationType.workflow,
+            action_url="/dashboard/applications"
+        )
         # Email Candidate (Review Phase)
         background_tasks.add_task(
             send_email,
@@ -146,6 +204,14 @@ async def apply_to_job(
             body=f"Hi {user_name},\n\nYour application for '{job.title}' has been received and matches our criteria. It is currently undergoing a final review by our administrative team.",
             user_id=user.id,
             template_name="app_review"
+        )
+        # Notify Admins (Live)
+        from app.notify_utils import notify_admins
+        await notify_admins(
+            title="Action Required: Manual Review",
+            message=f"Candidate {user_name} requires review for '{job.title}'.",
+            notif_type=NotificationType.transactional,
+            action_url="/dashboard/hr-approvals"
         )
         # Email Admin
         admin_email = os.getenv("SMTP_USER") # Use SMTP_USER or specific admin contact
@@ -158,6 +224,14 @@ async def apply_to_job(
         )
 
     else: # auto_rejected
+        # Notify Student (Rejected)
+        await broadcast_notification(
+            user_id=user.id,
+            title="Application Update",
+            message=f"We've reached a decision on your '{job.title}' application.",
+            notif_type=NotificationType.workflow,
+            action_url="/dashboard/applications"
+        )
         # Email Candidate (Closed)
         background_tasks.add_task(
             send_email,
@@ -167,6 +241,7 @@ async def apply_to_job(
             user_id=user.id,
             template_name="app_rejected"
         )
+
 
     await log_action(
         user_id=user.id,
@@ -255,7 +330,7 @@ async def apply_to_job_with_resume(
     # --- 3) Calculate match score ---
     # Use temporary virtual profile if available, otherwise use real profile
     score_source = temp_profile_data if temp_profile_data else profile
-    score = calculate_match(score_source, job) if score_source else 0
+    score = calculate_ai_match_score(score_source, job) if score_source else 0
 
     # --- 4) Determine status ---
     if score >= 80:
@@ -276,10 +351,29 @@ async def apply_to_job_with_resume(
     )
     await app.insert()
 
+    # Create initial stage history
+    history = ApplicationStageHistory(
+        application_id=app.id,
+        from_stage="none",
+        to_stage=initial_status,
+        changed_by_user_id=user.id,
+        changed_by_role=user.role,
+        reason="Initial application with new resume. Match Score: {}%".format(score)
+    )
+    await history.insert()
+
     # --- 6) Notifications & Emails (same as standard apply) ---
     user_name = profile.full_name if profile and profile.full_name else "Candidate"
 
     if initial_status == "new":
+        # Notify Student
+        await broadcast_notification(
+            user_id=user.id,
+            title="Application Shortlisted! 🚀",
+            message=f"Your application for '{job.title}' is moving forward. HR will be notified.",
+            notif_type=NotificationType.engagement,
+            action_url="/dashboard/applications"
+        )
         background_tasks.add_task(
             send_email, to_email=user.email,
             subject=f"Application Shortlisted: {job.title}",
@@ -287,12 +381,28 @@ async def apply_to_job_with_resume(
             user_id=user.id, template_name="app_shortlisted"
         )
         if job.created_by:
-            await create_notification(
+            await broadcast_notification(
                 user_id=job.created_by, title="New Qualified Candidate",
-                message=f"A top-matching candidate ({score}%) applied for {job.title}.",
+                message=f"A new talent ({score}%) applied for your job '{job.title}'.",
                 notif_type=NotificationType.transactional, action_url="/dashboard/candidates"
             )
     elif initial_status == "pending_admin_review":
+        # Notify Student
+        await broadcast_notification(
+            user_id=user.id,
+            title="Application Sent",
+            message=f"Your application for '{job.title}' is under review.",
+            notif_type=NotificationType.workflow,
+            action_url="/dashboard/applications"
+        )
+        # Notify Admins
+        from app.notify_utils import notify_admins
+        await notify_admins(
+            title="Resume Review Alert",
+            message=f"A new candidate requires review for '{job.title}'.",
+            notif_type=NotificationType.transactional,
+            action_url="/dashboard/resume-requests"
+        )
         background_tasks.add_task(
             send_email, to_email=user.email,
             subject=f"Application Under Review: {job.title}",
@@ -300,12 +410,21 @@ async def apply_to_job_with_resume(
             user_id=user.id, template_name="app_review"
         )
     else:
+        # Notify Student
+        await broadcast_notification(
+            user_id=user.id,
+            title="Application Update",
+            message="We have an update regarding your recent application.",
+            notif_type=NotificationType.workflow,
+            action_url="/dashboard/applications"
+        )
         background_tasks.add_task(
             send_email, to_email=user.email,
             subject=f"Update Regarding Your Application: {job.title}",
             body=f"Hi {user_name},\n\nThank you for applying for '{job.title}'. We will not be moving forward at this time.",
             user_id=user.id, template_name="app_rejected"
         )
+
 
     await log_action(
         user_id=user.id, action_type="JOB_APPLIED_WITH_RESUME",
@@ -343,6 +462,18 @@ async def update_application(
     
     await app.save()
     
+    # Record stage change
+    if data.status and data.status != old_status:
+        history = ApplicationStageHistory(
+            application_id=app.id,
+            from_stage=old_status,
+            to_stage=data.status,
+            changed_by_user_id=user.id,
+            changed_by_role=user.role,
+            reason="Manual status update by {}".format(user.role)
+        )
+        await history.insert()
+    
     await log_action(
         user_id=user.id,
         action_type="APPLICATION_STATUS_UPDATED",
@@ -353,14 +484,13 @@ async def update_application(
 
     # Notify student about status update
     if data.status and data.status != old_status:
-        await create_notification(
+        await broadcast_notification(
             user_id=app.user_id,
             title="Application Status Updated",
-            message=f"Your application for {job.title} has been updated to: {app.status}",
+            message=f"Your application for '{job.title}' is now: {data.status}",
             notif_type=NotificationType.workflow,
             action_url="/dashboard/applications"
         )
-        
         # Send Status Update Email
         applicant_user = await User.find_one(User.id == app.user_id)
         if applicant_user:
@@ -408,3 +538,26 @@ async def delete_application(
     )
 
     return {"detail": "Application withdrawn successfully"}
+@router.get("/{app_id}/history", response_model=List[ApplicationStageHistoryOut])
+async def get_application_history(
+    app_id: UUID,
+    user: User = Depends(get_current_user),
+):
+    app = await Application.find_one(Application.id == app_id)
+    if not app:
+        raise HTTPException(status_code=404, detail="Application not found")
+
+    # Access control: only applicant, job creator HR, or admin
+    job = await Job.find_one(Job.id == app.job_id)
+    if not job:
+        raise HTTPException(status_code=404, detail="Relational job data missing")
+
+    is_owner = app.user_id == user.id
+    is_hr = job.created_by == user.id and user.role == AppRole.hr
+    is_admin = user.role == AppRole.admin
+
+    if not (is_owner or is_hr or is_admin):
+        raise HTTPException(status_code=403, detail="Access denied")
+
+    history = await ApplicationStageHistory.find(ApplicationStageHistory.application_id == app_id).sort("-created_at").to_list()
+    return history

@@ -295,7 +295,7 @@ export function CMSContent() {
                                 <div className="space-y-4">
                                     <label className="text-[10px] font-black uppercase tracking-[3px] text-muted-foreground ml-1">Ecosystem Primary Title</label>
                                     <Input
-                                        defaultValue="Career Compass AI - Neural Recruitment"
+                                        defaultValue="Nexzibyte - Neural Recruitment"
                                         className="h-16 px-6 bg-secondary/20 border-border/50 rounded-2xl font-bold tracking-tight text-foreground focus-visible:ring-primary/20"
                                     />
                                 </div>
@@ -311,7 +311,7 @@ export function CMSContent() {
                                 <label className="text-[10px] font-black uppercase tracking-[3px] text-muted-foreground ml-1">Metaphysical Description</label>
                                 <textarea
                                     className="w-full min-h-[160px] bg-secondary/20 border-border/50 rounded-[2rem] p-8 text-sm font-medium focus:ring-2 focus:ring-primary/20 outline-none transition-all placeholder:text-muted-foreground/30 resize-none"
-                                    defaultValue="Find your next career move with Career Compass AI. Our platform uses advanced AI to match candidates with the perfect job opportunities."
+                                    defaultValue="Find your next career move with Nexzibyte. Our platform uses advanced AI to match candidates with the perfect job opportunities."
                                 />
                             </div>
                             <div className="flex items-center justify-between p-6 rounded-[2rem] bg-primary/5 border border-primary/20">

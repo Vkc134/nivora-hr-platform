@@ -32,22 +32,22 @@ async def seed_cms():
         {
             "slug": "home",
             "title": "Home Page",
-            "content_html": "<h1>Welcome to Career Compass AI</h1><p>Your AI-powered career journey starts here.</p>",
-            "seo_title": "Career Compass AI - Home",
+            "content_html": "<h1>Welcome to Nexzibyte</h1><p>Your AI-powered career journey starts here.</p>",
+            "seo_title": "Nexzibyte - Home",
             "seo_description": "AI-powered job matching and career guidance."
         },
         {
             "slug": "about",
             "title": "About Us",
             "content_html": "<h1>About Our Platform</h1><p>We use advanced AI to help you find the perfect job.</p>",
-            "seo_title": "About - Career Compass AI",
+            "seo_title": "About - Nexzibyte",
             "seo_description": "Learn more about our mission and technology."
         },
         {
             "slug": "privacy",
             "title": "Privacy Policy",
             "content_html": "<h1>Privacy Policy</h1><p>Your data is safe with us.</p>",
-            "seo_title": "Privacy - Career Compass AI",
+            "seo_title": "Privacy - Nexzibyte",
             "seo_description": "Our commitment to your privacy."
         }
     ]

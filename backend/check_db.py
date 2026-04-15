@@ -1,33 +1,40 @@
 import asyncio
 from motor.motor_asyncio import AsyncIOMotorClient
-from beanie import init_beanie
-import os
-from dotenv import load_dotenv
+from beanie import init_beanie, Document
+from uuid import UUID, uuid4
+from typing import List, Dict, Any
+from pydantic import Field
+from datetime import datetime
 
-# Import models
-from app.models import AuditLog, LoginAttempt
+class ResumeOptimizerSession(Document):
+    id: UUID = Field(default_factory=uuid4)
+    user_id: UUID
+    resume_original: str
+    job_description: str
+    match_score: int
+    missing_skills: List[str] = []
+    matched_skills: List[str] = []
+    suggestions: List[Dict[str, Any]]
+    rewritten_bullet_points: List[str] = []
+    optimized_resume: str
+    version_history: List[Dict[str, Any]] = []
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+    updated_at: datetime = Field(default_factory=datetime.utcnow)
 
-load_dotenv()
+    class Settings:
+        name = "resume_optimizer_sessions"
 
-MONGODB_URL = os.getenv("MONGODB_URL", "mongodb://localhost:27017/career_platform")
-
-async def check_data():
-    client = AsyncIOMotorClient(MONGODB_URL)
-    await init_beanie(
-        database=client.career_platform,
-        document_models=[AuditLog, LoginAttempt]
-    )
-
-    log_count = await AuditLog.count()
-    attempt_count = await LoginAttempt.count()
+async def check_db():
+    client = AsyncIOMotorClient("mongodb://localhost:27017")
+    await init_beanie(database=client.career_platform, document_models=[ResumeOptimizerSession])
     
-    print(f"Audit Logs in DB: {log_count}")
-    print(f"Login Attempts in DB: {attempt_count}")
+    count = await ResumeOptimizerSession.count()
+    print(f"Total sessions: {count}")
     
-    if log_count > 0:
-        logs = await AuditLog.find_all().limit(5).to_list()
-        for log in logs:
-            print(f" - {log.action_type} on {log.entity_type} at {log.timestamp}")
+    sessions = await ResumeOptimizerSession.find_all().to_list()
+    for s in sessions:
+        print(f"ID: {s.id}, User: {s.user_id}, Updated: {s.updated_at}")
 
 if __name__ == "__main__":
-    asyncio.run(check_data())
+    from uuid import uuid4
+    asyncio.run(check_db())

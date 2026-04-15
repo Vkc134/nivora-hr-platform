@@ -4,28 +4,55 @@ import { DashboardLayout } from "@/layouts/DashboardLayout";
 import { useUser } from "@/contexts/UserContext";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
 import { JobSeekerProfileForm } from "@/components/dashboard/JobSeekerProfileForm";
 import { StudentProfileForm } from "@/components/dashboard/StudentProfileForm";
 import {
-  User,
-  MapPin,
-  Mail,
-  Calendar,
-  Briefcase,
-  Edit,
-  Upload,
-  Download,
-  Github,
-  Linkedin,
-  Globe,
-  CheckCircle,
-  Zap,
-  Loader2
+  User, MapPin, Mail, Calendar, Briefcase, Edit,
+  Upload, Download, Github, Linkedin, Globe,
+  CheckCircle2, Zap, Loader2, BookOpen, Star,
+  AlertCircle, ChevronRight, FileText
 } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
+// ─── Small reusable info row ─────────────────────────────────────────────────
+const InfoRow = ({ icon: Icon, label, value, colorClass = "text-[#F5A623] bg-[#F5A623]/10" }) => (
+  <div className="flex items-center gap-4 py-3 border-b border-slate-200 last:border-0 group">
+    <div className={cn("w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-transform group-hover:scale-105", colorClass)}>
+      <Icon className="w-4.5 h-4.5" />
+    </div>
+    <div className="flex-1 min-w-0">
+      <p className="text-[10px] text-slate-900/40 font-bold uppercase tracking-wider mb-0.5">{label}</p>
+      <p className="text-[13px] font-semibold text-slate-900/90 truncate">{value || <span className="text-slate-900/30 italic font-medium">Not set</span>}</p>
+    </div>
+  </div>
+);
+
+// ─── Milestone chip ───────────────────────────────────────────────────────────
+const Milestone = ({ label, done, action }) => (
+  <button
+    onClick={action}
+    className={cn(
+      "flex items-center gap-3 px-4 py-3.5 rounded-2xl border text-sm font-semibold transition-all w-full text-left group",
+      done
+        ? "bg-[#14B8A6]/10 border-[#14B8A6]/30 text-[#14B8A6] shadow-[0_4px_12px_rgba(20,184,166,0.1)]"
+        : "bg-slate-50 border-slate-200 text-slate-900/40 hover:border-[#F5A623]/30 hover:text-[#F5A623] hover:bg-slate-50"
+    )}
+  >
+    <span className={cn(
+      "w-6 h-6 rounded-full flex items-center justify-center shrink-0 shadow-inner",
+      done ? "bg-[#14B8A6] text-[#0D1B2A]" : "bg-white/10 text-slate-900/30 group-hover:bg-[#F5A623]/20 group-hover:text-[#F5A623]"
+    )}>
+      {done ? <CheckCircle2 className="w-3.5 h-3.5" /> : <div className="w-1.5 h-1.5 rounded-full bg-current" />}
+    </span>
+    <span className="flex-1 truncate">{label}</span>
+    {!done && <ChevronRight className="w-4 h-4 opacity-40 group-hover:opacity-100 group-hover:translate-x-1 transition-all" />}
+  </button>
+);
+
+// ─── Main Component ───────────────────────────────────────────────────────────
 const Profile = () => {
   const { user, refreshUser } = useUser();
   const navigate = useNavigate();
@@ -33,57 +60,33 @@ const Profile = () => {
   const fileInputRef = useRef(null);
 
   useEffect(() => {
-    if (user?.role === "admin") {
-      navigate("/dashboard");
-    }
+    if (user?.role === "admin") navigate("/dashboard");
   }, [user, navigate]);
 
   const handleResumeUpload = async (e) => {
     const file = e.target.files[0];
     if (!file) return;
-
     if (!file.type.includes("pdf") && !file.type.includes("msword") && !file.type.includes("officedocument")) {
       toast.error("Please upload a PDF or Word document");
       return;
     }
-
     setIsUploading(true);
     try {
       const result = await api.uploadResume(file);
       await refreshUser();
-
-      const updatedFields = result.updated_fields || [];
       const friendlyNames = {
-        skills: "Skills",
-        experience_years: "Experience",
-        education: "Education",
-        full_name: "Full Name",
-        last_name: "Last Name",
-        mobile: "Phone",
-        mobile_number: "Phone",
-        location: "Location",
-        certifications: "Certifications",
-        current_company: "Current Company",
-        previous_companies: "Work History",
-        headline: "Headline",
-        bio: "Summary",
-        linkedin_url: "LinkedIn",
-        portfolio_url: "Portfolio",
+        skills: "Skills", experience_years: "Experience", education: "Education",
+        full_name: "Full Name", mobile: "Phone", location: "Location",
+        certifications: "Certifications", current_company: "Current Company",
+        headline: "Headline", bio: "Summary", linkedin_url: "LinkedIn", portfolio_url: "Portfolio",
       };
-
       const seen = new Set();
-      const labels = updatedFields
+      const labels = (result.updated_fields || [])
         .map((f) => friendlyNames[f])
         .filter((label) => label && !seen.has(label) && seen.add(label));
-
-      if (labels.length > 0) {
-        toast.success(`Resume uploaded! Auto-filled: ${labels.join(", ")}`);
-      } else {
-        toast.success("Resume uploaded successfully!");
-      }
+      toast.success(labels.length > 0 ? `Resume uploaded! Auto-filled: ${labels.join(", ")}` : "Resume uploaded successfully!");
     } catch (err) {
       toast.error("Failed to upload resume");
-      console.error(err);
     } finally {
       setIsUploading(false);
     }
@@ -103,294 +106,310 @@ const Profile = () => {
   const isResumeUploaded = !!user?.profile?.resume_url;
   const profileCompletion = user?.profileCompletion || 0;
 
+  if (!user) return null;
+
   return (
     <DashboardLayout>
-      {user && (
-        <div className="max-w-5xl mx-auto space-y-8 animate-fade-in pb-12">
-          {/* Completion Warning Banner */}
-          {profileCompletion < 90 && (user?.role === "student" || user?.role === "jobseeker") && (
-            <div className="bg-gradient-to-r from-amber-500/10 to-amber-500/5 border border-amber-500/20 rounded-2xl p-6 flex items-center gap-6 shadow-xl shadow-amber-500/5 relative overflow-hidden group">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-amber-500/5 rounded-full -mr-16 -mt-16 blur-3xl group-hover:bg-amber-500/10 transition-colors" />
-              <div className="w-14 h-14 rounded-2xl bg-amber-500/20 flex items-center justify-center shrink-0 border border-amber-500/20 shadow-inner">
-                <Zap className="w-7 h-7 text-amber-600 animate-pulse" />
-              </div>
-              <div className="flex-1">
-                <h4 className="font-black text-amber-900 uppercase tracking-wider text-xs mb-1">Boost Your Visibility</h4>
-                <p className="text-sm text-amber-800/80 font-medium leading-relaxed">
-                  Complete your profile beyond <span className="font-black">90%</span> to unlock AI-powered job matches and premium dashboard perks. You're almost there!
-                </p>
-              </div>
-              <div className="hidden md:block min-w-[140px]">
-                <div className="flex justify-between items-center mb-2">
-                  <span className="text-[10px] font-black text-amber-800 tracking-widest uppercase">Progress</span>
-                  <span className="text-[10px] font-black text-amber-800">{profileCompletion}%</span>
-                </div>
-                <div className="w-full h-2.5 bg-amber-200/50 rounded-full overflow-hidden border border-amber-500/10">
-                  <div
-                    className="h-full bg-gradient-to-r from-amber-400 to-amber-600 shadow-lg transition-all duration-1000 ease-out"
-                    style={{ width: `${profileCompletion}%` }}
-                  />
-                </div>
-              </div>
+      <div className="max-w-6xl mx-auto pb-12 space-y-6 animate-fade-in">
+
+        {/* ── Incomplete profile alert ───────────────────────────────── */}
+        {profileCompletion < 90 && (user?.role === "student" || user?.role === "jobseeker") && (
+          <div className="flex items-center gap-4 p-5 rounded-2xl bg-[#F5A623]/10 border border-[#F5A623]/25 shadow-[0_4px_24px_rgba(245,166,35,0.08)]">
+            <div className="w-10 h-10 rounded-full bg-[#F5A623]/20 flex items-center justify-center shrink-0">
+              <AlertCircle className="w-5 h-5 text-[#F5A623]" />
             </div>
-          )}
+            <div className="flex-1 min-w-0">
+              <p className="text-[#F5A623] font-bold text-sm tracking-tight">Profile Incomplete ({profileCompletion}%)</p>
+              <p className="text-[12px] text-[#F5A623]/70 font-medium">Complete your profile to 90%+ to unlock AI-powered job matching and recruiter visibility.</p>
+            </div>
+            <Progress value={profileCompletion} className="w-32 h-2 hidden sm:block [&>div]:bg-[#F5A623] bg-white/10" />
+            <Button onClick={() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' })} className="hidden sm:flex bg-[#F5A623] text-[#0D1B2A] hover:bg-[#FFCA6A] rounded-xl font-bold text-xs h-9 px-4">
+              Complete Now
+            </Button>
+          </div>
+        )}
 
-          <input
-            type="file"
-            ref={fileInputRef}
-            className="hidden"
-            accept=".pdf,.doc,.docx"
-            onChange={handleResumeUpload}
-          />
+        <input type="file" ref={fileInputRef} className="hidden" accept=".pdf,.doc,.docx" onChange={handleResumeUpload} />
 
-          {/* Header Card */}
-          <div className="bg-card/50 backdrop-blur-sm rounded-[2.5rem] border border-border/50 overflow-hidden shadow-2xl shadow-primary/5">
-            {/* Cover */}
-            <div className="h-48 bg-gradient-ai relative overflow-hidden">
-              <div className="absolute inset-0 opacity-20 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-white via-transparent to-transparent"></div>
-              <Button
-                variant="glass"
-                size="sm"
-                className="absolute top-6 right-6 h-10 px-4 rounded-xl font-black text-[10px] uppercase tracking-widest backdrop-blur-md border-white/20 hover:bg-white/10"
-              >
-                <Edit className="w-4 h-4 mr-2" /> Change Cover
-              </Button>
+        {/* ── Top grid: Hero card + Quick Info ──────────────────────── */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+          {/* Hero Card */}
+          <div className="lg:col-span-2 bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-xl relative">
+            {/* Ambient Background Glows */}
+            <div className="absolute top-0 right-0 w-96 h-64 bg-[#14B8A6] opacity-[0.05] rounded-full blur-[100px] pointer-events-none" />
+            <div className="absolute bottom-0 left-0 w-64 h-64 bg-[#F5A623] opacity-[0.05] rounded-full blur-[80px] pointer-events-none" />
+
+            {/* Cover Banner */}
+            <div className="h-36 relative overflow-hidden" style={{
+              background: "linear-gradient(135deg, rgba(13, 27, 42, 1) 0%, rgba(20, 184, 166, 0.4) 50%, rgba(245, 166, 35, 0.3) 100%)"
+            }}>
+              <div className="absolute inset-0 opacity-20"
+                style={{ backgroundImage: "linear-gradient(#ffffff 1px, transparent 1px), linear-gradient(90deg, #ffffff 1px, transparent 1px)", backgroundSize: "30px 30px" }} />
+              <div className="absolute inset-0 bg-gradient-to-t from-white to-transparent" />
             </div>
 
-            {/* Profile Info */}
-            <div className="px-8 pb-8">
-              <div className="flex flex-col sm:flex-row sm:items-end gap-6 -mt-16 mb-8">
-                {/* Avatar */}
-                <div className="relative group">
-                  <div className="w-36 h-36 rounded-[2.5rem] bg-secondary/80 backdrop-blur-md border-[6px] border-card flex items-center justify-center shadow-2xl transition-transform group-hover:scale-[1.02] duration-300">
-                    <User className="w-16 h-16 text-muted-foreground/40" />
+            <div className="px-8 pb-8 relative z-10">
+              {/* Avatar row */}
+              <div className="flex flex-col sm:flex-row sm:items-end gap-5 -mt-14 mb-6">
+                <div className="relative group w-fit">
+                  <div className="w-28 h-28 rounded-3xl bg-gradient-to-br from-white to-[#F8FAFC] border-[4px] border-white flex items-center justify-center shadow-2xl shadow-[#0D1B2A]/10 relative overflow-hidden">
+                    <div className="absolute inset-0 bg-gradient-to-tr from-[#14B8A6]/20 to-[#F5A623]/20" />
+                    <User className="w-12 h-12 text-[#F5A623]/80 relative z-10 drop-shadow-sm" />
                   </div>
-                  <button className="absolute bottom-2 right-2 w-10 h-10 rounded-2xl bg-primary text-white flex items-center justify-center shadow-xl shadow-primary/30 hover:bg-primary/90 transition-all hover:scale-110 active:scale-95 border-4 border-card">
-                    <Edit className="w-4 h-4" />
+                  <button className="absolute -bottom-1 -right-1 w-9 h-9 rounded-xl bg-[#F5A623] text-slate-900 flex items-center justify-center shadow-lg shadow-[#F5A623]/30 hover:scale-110 hover:-translate-y-1 transition-all border-[3px] border-white">
+                    <Edit className="w-4 h-4 font-black" />
                   </button>
                 </div>
 
-                {/* Name & Headline */}
                 <div className="flex-1 min-w-0 pb-2">
-                  <h1 className="font-display text-3xl sm:text-4xl font-black tracking-tight text-foreground truncate">
-                    {user.profile?.full_name || user.name} <span className="text-primary">{user.profile?.last_name || ""}</span>
-                  </h1>
-                  <p className="text-lg text-muted-foreground font-medium mt-1 leading-tight flex items-center gap-2">
-                    {user.profile?.headline || user.headline || "Aspiring Professional"}
-                    {profileCompletion >= 90 && <CheckCircle className="w-5 h-5 text-emerald-500" />}
+                  <div className="flex items-center gap-3 flex-wrap mb-1">
+                    <h1 className="text-3xl font-black text-slate-900 tracking-tight">
+                      {user.profile?.full_name || user.name}{user.profile?.last_name ? ` ${user.profile.last_name}` : ""}
+                    </h1>
+                    {profileCompletion >= 90 && (
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#14B8A6]/10 border border-[#14B8A6]/20 text-[#14B8A6] text-[10px] uppercase font-black tracking-widest shadow-[0_0_15px_rgba(20,184,166,0.2)]">
+                        <CheckCircle2 className="w-3.5 h-3.5" /> Verified Target
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-[#14B8A6] text-sm font-semibold tracking-wide uppercase">
+                    {user.profile?.headline || "Aspiring Professional"}
                   </p>
                 </div>
 
-                {/* Actions */}
-                <div className="flex gap-3 pb-2">
+                {/* Action buttons */}
+                <div className="flex gap-3 pb-2 w-full sm:w-auto mt-4 sm:mt-0">
                   <Button
                     variant="outline"
-                    className="h-12 px-6 rounded-xl font-black text-xs uppercase tracking-widest gap-2 bg-background/50 border-border/50 hover:bg-secondary/50 transition-all font-bold"
+                    className="flex-1 sm:flex-none gap-2 rounded-xl text-xs font-bold border-slate-200 hover:bg-slate-100 hover:text-slate-900 bg-transparent text-slate-900/70 h-11"
                     onClick={handleDownload}
                     disabled={!isResumeUploaded}
                   >
                     <Download className="w-4 h-4" />
-                    {isResumeUploaded ? "Resume" : "No Resume"}
+                    Resume
                   </Button>
-                  <Button className="h-12 px-8 rounded-xl font-black text-xs uppercase tracking-widest gap-2 shadow-xl shadow-primary/20 hover:shadow-primary/30 transition-all font-bold">
-                    <Edit className="w-4 h-4" />
-                    Edit
+                  <Button className="flex-1 sm:flex-none gap-2 rounded-xl text-xs font-bold bg-[#F5A623] text-[#0D1B2A] hover:bg-[#FFCA6A] h-11 px-6 shadow-lg shadow-[#F5A623]/20">
+                    <Edit className="w-4 h-4" /> Edit Focus
                   </Button>
                 </div>
               </div>
 
-              {/* Meta */}
-              <div className="flex flex-wrap gap-6 text-sm text-muted-foreground pt-6 border-t border-border/50">
-                <div className="flex items-center gap-2 font-black uppercase tracking-wider text-[10px]">
-                  <div className="w-8 h-8 rounded-xl bg-secondary/50 flex items-center justify-center shrink-0">
-                    <MapPin className="w-4 h-4 text-primary" />
-                  </div>
-                  {user.profile?.location || user.location || "Location not set"}
+              {/* Bio */}
+              {user.profile?.bio && (
+                <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 mb-6">
+                  <p className="text-[13px] text-slate-900/60 leading-relaxed font-medium">
+                    {user.profile.bio}
+                  </p>
                 </div>
-                <div className="flex items-center gap-2 font-black uppercase tracking-wider text-[10px]">
-                  <div className="w-8 h-8 rounded-xl bg-secondary/50 flex items-center justify-center shrink-0">
-                    <Mail className="w-4 h-4 text-primary" />
-                  </div>
-                  {user.email}
-                </div>
-                <div className="flex items-center gap-2 font-black uppercase tracking-wider text-[10px]">
-                  <div className="w-8 h-8 rounded-xl bg-secondary/50 flex items-center justify-center shrink-0">
-                    <Briefcase className="w-4 h-4 text-primary" />
-                  </div>
-                  {user.profile?.experience_years || user.experience || 0} Years Exp
-                </div>
-                <div className="flex items-center gap-2 font-black uppercase tracking-wider text-[10px]">
-                  <div className="w-8 h-8 rounded-xl bg-secondary/50 flex items-center justify-center shrink-0">
-                    <Calendar className="w-4 h-4 text-primary" />
-                  </div>
-                  Joined {user.createdAt ? new Date(user.createdAt).toLocaleDateString("en-US", { month: "long", year: "numeric" }) : "Recently"}
-                </div>
-              </div>
-            </div>
-          </div>
+              )}
 
-          {/* Profile Completion */}
-          <div className="bg-card/50 backdrop-blur-sm rounded-[2rem] border border-border/50 p-8 shadow-xl shadow-primary/5">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8">
-              <div>
-                <h3 className="text-lg font-black uppercase tracking-widest text-foreground">Profile Achievement</h3>
-                <p className="text-sm text-muted-foreground font-medium">Complete these milestones to verify your professional status.</p>
-              </div>
-              <div className="flex items-center gap-4">
-                <span className="text-4xl font-black text-primary drop-shadow-sm">{profileCompletion}%</span>
-                <div className="w-px h-10 bg-border hidden md:block"></div>
-                <div className="hidden md:block">
-                  <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1">Status</p>
-                  <Badge className={cn("px-2 py-0.5 rounded-md font-black text-[9px] uppercase tracking-wider", profileCompletion >= 90 ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/20" : "bg-amber-500/10 text-amber-500 border-amber-500/20")}>
-                    {profileCompletion >= 90 ? "COMPLETED" : "IN PROGRESS"}
+              {/* Meta pills */}
+              <div className="flex flex-wrap gap-2 text-xs font-semibold">
+                {(user.profile?.location || user.location) && (
+                  <Badge variant="secondary" className="bg-slate-100 text-slate-900/50 border-slate-200 px-3 py-1.5 gap-2 rounded-lg hover:bg-white/10 transition-colors">
+                    <MapPin className="w-3.5 h-3.5 text-[#14B8A6]" />
+                    {user.profile?.location || user.location}
                   </Badge>
-                </div>
+                )}
+                <Badge variant="secondary" className="bg-slate-100 text-slate-900/50 border-slate-200 px-3 py-1.5 gap-2 rounded-lg hover:bg-white/10 transition-colors">
+                  <Mail className="w-3.5 h-3.5 text-[#F5A623]" />
+                  {user.email}
+                </Badge>
+                {(user.profile?.experience_years || user.experience) > 0 && (
+                  <Badge variant="secondary" className="bg-slate-100 text-slate-900/50 border-slate-200 px-3 py-1.5 gap-2 rounded-lg hover:bg-white/10 transition-colors">
+                    <Briefcase className="w-3.5 h-3.5 text-[#14B8A6]" />
+                    {user.profile?.experience_years || user.experience} yrs experience
+                  </Badge>
+                )}
+                <Badge variant="secondary" className="bg-slate-100 text-slate-900/50 border-slate-200 px-3 py-1.5 gap-2 rounded-lg hover:bg-white/10 transition-colors">
+                  <Calendar className="w-3.5 h-3.5 text-[#F5A623]" />
+                  Joined {user.createdAt ? new Date(user.createdAt).toLocaleDateString("en-US", { month: "short", year: "numeric" }) : "Recently"}
+                </Badge>
               </div>
-            </div>
-
-            <div className="h-3 bg-secondary rounded-full overflow-hidden mb-8 border border-border/50 p-0.5">
-              <div
-                className="h-full bg-gradient-ai rounded-full transition-all duration-1000 ease-in-out shadow-[0_0_15px_rgba(var(--primary-rgb),0.4)]"
-                style={{ width: `${profileCompletion}%` }}
-              />
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {[
-                { label: "Experience", done: !!(user.profile?.experience_years || user.experience) },
-                { label: "Education", done: !!user.profile?.education },
-                { label: "Resume", done: isResumeUploaded, action: () => fileInputRef.current?.click() },
-                { label: "Links", done: !!(user.profile?.portfolio_url || user.profile?.linkedin_url) }
-              ].map((item, i) => (
-                <div
-                  key={i}
-                  onClick={item.action}
-                  className={cn(
-                    "p-4 rounded-2xl border transition-all flex items-center gap-3 cursor-pointer",
-                    item.done
-                      ? "bg-emerald-500/[0.03] border-emerald-500/20 group hover:border-emerald-500/40 shadow-sm shadow-emerald-500/5"
-                      : "bg-secondary/30 border-border/50 hover:border-primary/30"
-                  )}
-                >
-                  <div className={cn(
-                    "w-8 h-8 rounded-xl flex items-center justify-center shrink-0 shadow-inner",
-                    item.done ? "bg-emerald-500/10 text-emerald-500" : "bg-muted text-muted-foreground/40"
-                  )}>
-                    {item.done ? <CheckCircle className="w-4 h-4" /> : <div className="w-1.5 h-1.5 rounded-full bg-current" />}
-                  </div>
-                  <span className={cn("text-[10px] font-black uppercase tracking-[1px]", item.done ? "text-emerald-700" : "text-muted-foreground")}>{item.label}</span>
-                </div>
-              ))}
             </div>
           </div>
 
-          {/* Profile Form based on role */}
-          <div className="animate-fade-in-up" style={{ animationDelay: "100ms" }}>
-            {user.role === "jobseeker" && <JobSeekerProfileForm />}
-            {user.role === "student" && <StudentProfileForm />}
-          </div>
+          {/* Quick Info Sidebar Card */}
+          <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-xl relative overflow-hidden">
+             {/* Subdued background blob */}
+            <div className="absolute -bottom-10 -right-10 w-48 h-48 bg-[#14B8A6]/5 rounded-full blur-[50px] pointer-events-none" />
 
-          {/* Skills & Links for non-jobseekers */}
-          {user.role !== "jobseeker" && (
-            <div className="grid md:grid-cols-2 gap-8 animate-fade-in-up" style={{ animationDelay: "200ms" }}>
-              {/* Skills */}
-              <div className="bg-card/50 backdrop-blur-sm rounded-[2rem] border border-border/50 p-8 shadow-xl shadow-primary/5">
-                <div className="flex items-center justify-between mb-6">
-                  <h3 className="text-base font-black uppercase tracking-widest text-foreground">Technical Arsenal</h3>
-                  <Button variant="ghost" size="icon" className="w-9 h-9 rounded-xl hover:bg-secondary"><Edit className="w-4 h-4" /></Button>
-                </div>
-                <div className="flex flex-wrap gap-2.5">
-                  {user.profile?.skills?.map((skill, i) => (
-                    <Badge key={i} className="px-3 py-1.5 rounded-xl bg-primary/10 text-primary border-primary/20 font-bold hover:bg-primary transition-colors hover:text-white">
-                      {skill}
-                    </Badge>
-                  ))}
-                  {(!user.profile?.skills || user.profile.skills.length === 0) && (
-                    <p className="text-sm text-muted-foreground italic font-medium">No skills showcased yet.</p>
-                  )}
-                </div>
-                <div className="mt-8 p-6 bg-gradient-to-br from-primary/10 to-transparent rounded-[1.5rem] border border-primary/20 relative overflow-hidden group">
-                  <div className="absolute top-0 right-0 w-24 h-24 bg-primary/5 rounded-full -mr-12 -mt-12 blur-2xl group-hover:bg-primary/10 transition-colors" />
-                  <div className="flex items-start gap-4 flex-col sm:flex-row">
-                    <div className="w-10 h-10 rounded-xl bg-primary/20 flex items-center justify-center shrink-0 border border-primary/20">
-                      <Zap className="w-5 h-5 text-primary" />
-                    </div>
-                    <div>
-                      <p className="text-sm font-black uppercase tracking-wider text-primary mb-2">AI Smart Recommendations</p>
-                      <div className="flex flex-wrap gap-2 mt-2">
-                        {["Docker", "Kubernetes", "GraphQL", "Next.js"].map((skill, i) => (
-                          <Badge
-                            key={i}
-                            variant="outline"
-                            className="px-2.5 py-1 rounded-lg cursor-pointer bg-white/50 border-primary/20 hover:bg-primary hover:text-white hover:border-primary transition-all text-xs font-bold"
-                          >
-                            + {skill}
-                          </Badge>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Links & Documents */}
-              <div className="bg-card/50 backdrop-blur-sm rounded-[2rem] border border-border/50 p-8 shadow-xl shadow-primary/5">
-                <h3 className="text-base font-black uppercase tracking-widest text-foreground mb-6">Digital Footprint</h3>
-                <div className="space-y-4">
-                  {user.profile?.linkedin_url && (
-                    <a href={user.profile.linkedin_url.startsWith("http") ? user.profile.linkedin_url : `https://${user.profile.linkedin_url}`} target="_blank" rel="noreferrer" className="flex items-center gap-4 p-4 rounded-2xl bg-secondary/30 hover:bg-secondary/50 border border-border/50 transition-all group">
-                      <div className="w-10 h-10 rounded-xl bg-[#0A66C2]/10 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
-                        <Linkedin className="w-5 h-5 text-[#0A66C2]" />
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-0.5">LinkedIn Profile</p>
-                        <p className="text-sm font-bold truncate text-foreground">{user.profile.linkedin_url}</p>
-                      </div>
-                    </a>
-                  )}
-                  {user.profile?.portfolio_url && (
-                    <a href={user.profile.portfolio_url.startsWith("http") ? user.profile.portfolio_url : `https://${user.profile.portfolio_url}`} target="_blank" rel="noreferrer" className="flex items-center gap-4 p-4 rounded-2xl bg-secondary/30 hover:bg-secondary/50 border border-border/50 transition-all group">
-                      <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
-                        <Globe className="w-5 h-5 text-primary" />
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-0.5">Portfolio Website</p>
-                        <p className="text-sm font-bold truncate text-foreground">{user.profile.portfolio_url}</p>
-                      </div>
-                    </a>
-                  )}
-                  {!user.profile?.linkedin_url && !user.profile?.portfolio_url && (
-                    <div className="flex flex-col items-center justify-center py-4 bg-secondary/20 rounded-2xl border border-dashed border-border/50 text-center">
-                      <Globe className="w-8 h-8 text-muted-foreground/20 mb-2" />
-                      <p className="text-xs text-muted-foreground font-medium italic px-4">Display your professional links to attract top recruiters.</p>
-                    </div>
-                  )}
-                </div>
-                <div className="mt-8">
-                  <Button
-                    variant="outline"
-                    className="w-full h-14 gap-3 rounded-2xl font-black text-xs uppercase tracking-widest transition-all bg-background border-border/50 hover:bg-secondary/50 hover:border-primary/30 group"
-                    onClick={() => fileInputRef.current?.click()}
-                    disabled={isUploading}
-                  >
-                    {isUploading ? <Loader2 className="w-5 h-5 animate-spin" /> : <Upload className="w-5 h-5 group-hover:-translate-y-0.5 transition-transform" />}
-                    {isResumeUploaded ? "Update Credentials" : "Upload Credentials"}
-                  </Button>
-                  {isResumeUploaded && (
-                    <div className="mt-4 p-3 rounded-xl bg-emerald-500/5 border border-emerald-500/10 flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <CheckCircle className="w-3.5 h-3.5 text-emerald-500" />
-                        <span className="text-[10px] font-black uppercase tracking-wider text-emerald-700">{user?.profile?.resume_name || "Resume verified"}</span>
-                      </div>
-                      <Button variant="ghost" size="sm" className="h-7 text-[9px] font-black uppercase tracking-widest text-emerald-600 hover:text-emerald-700 hover:bg-emerald-500/10" onClick={handleDownload}>View</Button>
-                    </div>
-                  )}
-                </div>
-              </div>
+            <h3 className="text-xs font-black text-slate-900/30 uppercase tracking-[0.2em] mb-5 flex items-center gap-2">
+              <Star className="w-3.5 h-3.5 text-[#F5A623]" /> Identity Data
+            </h3>
+            <div className="space-y-1 relative z-10">
+              <InfoRow icon={BookOpen} label="Education" value={user.profile?.education} colorClass="text-[#14B8A6] bg-[#14B8A6]/10" />
+              <InfoRow icon={Briefcase} label="Current Company" value={user.profile?.current_company} colorClass="text-[#F5A623] bg-[#F5A623]/10" />
+              <InfoRow icon={MapPin} label="Location" value={user.profile?.location || user.location} colorClass="text-[#14B8A6] bg-[#14B8A6]/10" />
+              <InfoRow icon={Mail} label="Email" value={user.email} colorClass="text-[white] bg-slate-100 border border-slate-200" />
             </div>
-          )}
+
+            {/* Social links */}
+            {(user.profile?.linkedin_url || user.profile?.portfolio_url) && (
+              <div className="pt-5 mt-5 border-t border-slate-200 space-y-2.5 relative z-10">
+                {user.profile?.linkedin_url && (
+                  <a href={user.profile.linkedin_url.startsWith("http") ? user.profile.linkedin_url : `https://${user.profile.linkedin_url}`}
+                    target="_blank" rel="noreferrer"
+                    className="flex items-center gap-3 p-3 rounded-xl bg-slate-50 hover:bg-[#0A66C2]/10 border border-slate-200 hover:border-[#0A66C2]/30 transition-all group text-sm">
+                    <div className="w-8 h-8 rounded-lg bg-[#0A66C2] flex items-center justify-center shrink-0 shadow-lg shadow-[#0A66C2]/20">
+                      <Linkedin className="w-4 h-4 text-slate-900" />
+                    </div>
+                    <span className="flex-1 text-slate-900/70 font-semibold text-xs truncate group-hover:text-slate-900 transition-colors">LinkedIn Profile</span>
+                    <ChevronRight className="w-3.5 h-3.5 text-slate-900/20 group-hover:text-slate-900 transition-colors group-hover:translate-x-1" />
+                  </a>
+                )}
+                {user.profile?.portfolio_url && (
+                  <a href={user.profile.portfolio_url.startsWith("http") ? user.profile.portfolio_url : `https://${user.profile.portfolio_url}`}
+                    target="_blank" rel="noreferrer"
+                    className="flex items-center gap-3 p-3 rounded-xl bg-slate-50 hover:bg-[#F5A623]/10 border border-slate-200 hover:border-[#F5A623]/30 transition-all group text-sm">
+                    <div className="w-8 h-8 rounded-lg bg-[#F5A623] flex items-center justify-center shrink-0 shadow-lg shadow-[#F5A623]/20">
+                      <Globe className="w-4 h-4 text-[#0D1B2A]" />
+                    </div>
+                    <span className="flex-1 text-slate-900/70 font-semibold text-xs truncate group-hover:text-slate-900 transition-colors">Personal Portfolio</span>
+                    <ChevronRight className="w-3.5 h-3.5 text-slate-900/20 group-hover:text-slate-900 transition-colors group-hover:translate-x-1" />
+                  </a>
+                )}
+              </div>
+            )}
+          </div>
         </div>
-      )}
+
+        {/* ── Profile Completion Card ────────────────────────────────── */}
+        <div className="bg-white rounded-3xl border border-slate-200 p-8 shadow-xl relative overflow-hidden">
+          {/* Subtle line decoration */}
+          <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-[#14B8A6]/30 to-transparent opacity-50" />
+          
+          <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 gap-6">
+            <div>
+              <h3 className="text-xl font-black text-slate-900 tracking-tight mb-2 flex items-center gap-2">
+                <Zap className="w-5 h-5 text-[#F5A623]" /> ATS Optimization Score
+              </h3>
+              <p className="text-[13px] text-slate-900/40 font-medium">Complete all milestones below to maximize your visibility to top recruiters.</p>
+            </div>
+            <div className="flex items-center gap-5 bg-slate-50 border border-slate-200 p-4 rounded-2xl md:min-w-[200px]">
+              <div className="flex-1 relative">
+                <Progress value={profileCompletion} className="h-2.5 bg-slate-200 [&>div]:bg-gradient-to-r [&>div]:from-[#14B8A6] [&>div]:to-[#F5A623] w-full shadow-inner" />
+              </div>
+              <div className="text-right shrink-0">
+                <span className="text-2xl font-black text-slate-900">{profileCompletion}%</span>
+              </div>
+            </div>
+          </div>
+          
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <Milestone label="Add Experience" done={!!(user.profile?.experience_years || user.experience)} />
+            <Milestone label="Add Education" done={!!user.profile?.education} />
+            <Milestone
+              label={isResumeUploaded ? "Resume Synced" : "Upload Resume (PDF/Doc)"}
+              done={isResumeUploaded}
+              action={() => fileInputRef.current?.click()}
+            />
+            <Milestone label="Add Social Links" done={!!(user.profile?.portfolio_url || user.profile?.linkedin_url)} />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* ── Skills Card ────────────────────────────────────────────── */}
+          <div className="bg-white rounded-3xl border border-slate-200 p-8 shadow-xl relative overflow-hidden h-full flex flex-col">
+            <div className="flex items-center justify-between mb-6">
+              <div>
+                <h3 className="text-lg font-black text-slate-900 tracking-tight">Neural Skill Graph</h3>
+                <p className="text-[12px] text-slate-900/40 font-medium mt-1">AI-extracted technical and soft skills</p>
+              </div>
+              <Button variant="outline" size="sm" className="gap-2 rounded-xl text-xs font-bold border-slate-200 bg-slate-100 text-slate-900/50 hover:bg-white/10 hover:text-slate-900">
+                <Edit className="w-3.5 h-3.5" /> Modify
+              </Button>
+            </div>
+
+            {user.profile?.skills?.length > 0 ? (
+              <div className="flex flex-wrap gap-2.5 mb-6">
+                {user.profile.skills.map((skill, i) => (
+                  <span key={i} className="px-3.5 py-1.5 rounded-lg bg-[#F5A623]/10 border border-[#F5A623]/20 text-[#F5A623] font-bold text-xs uppercase tracking-wider backdrop-blur-sm cursor-default hover:bg-[#F5A623]/20 transition-colors">
+                    {skill}
+                  </span>
+                ))}
+              </div>
+            ) : (
+              <div className="flex flex-col items-center justify-center p-8 text-center border-2 border-dashed border-slate-200 rounded-2xl bg-white/[0.01] mb-6 flex-1">
+                <div className="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center mb-3">
+                  <Zap className="w-5 h-5 text-slate-900/20" />
+                </div>
+                <p className="text-sm font-bold text-slate-900/50">Neural graph uninitialized</p>
+                <p className="text-xs text-slate-900/30 mt-1 font-medium max-w-[200px]">Upload your resume or add roles to auto-seed your skill matrix.</p>
+              </div>
+            )}
+
+            {/* AI suggestions */}
+            <div className="mt-auto pt-6 border-t border-slate-200">
+              <p className="text-[10px] font-black uppercase tracking-[0.15em] text-[#14B8A6] mb-3 flex items-center gap-1.5">
+                <Star className="w-3.5 h-3.5" /> High-Value Adjacencies
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {["Docker", "Kubernetes", "GraphQL", "Next.js", "Redis"].map((skill, i) => (
+                  <button key={i}
+                    className="px-3 py-1.5 text-xs rounded-lg border border-dashed border-slate-200 text-slate-900/40 hover:bg-white/10 hover:text-slate-900 hover:border-white/30 transition-all font-semibold cursor-pointer">
+                    + {skill}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* ── Resume Card ────────────────────────────────────────────── */}
+          <div className="bg-white rounded-3xl border border-slate-200 p-8 shadow-xl relative overflow-hidden h-full flex flex-col">
+            <h3 className="text-lg font-black text-slate-900 tracking-tight mb-1">Resume Pipeline</h3>
+            <p className="text-[12px] text-slate-900/40 font-medium mb-6">Master document for AI matching and auto-fill processing.</p>
+
+            {isResumeUploaded ? (
+              <div className="flex items-center gap-4 p-5 rounded-2xl bg-[#14B8A6]/5 border border-[#14B8A6]/20 mb-6 relative overflow-hidden group">
+                <div className="absolute right-0 top-0 bottom-0 w-32 bg-gradient-to-l from-[#14B8A6]/10 to-transparent pointer-events-none" />
+                <div className="w-12 h-12 rounded-xl bg-[#14B8A6]/15 flex items-center justify-center relative z-10 border border-[#14B8A6]/20 shadow-inner">
+                  <FileText className="w-5 h-5 text-[#14B8A6]" />
+                </div>
+                <div className="flex-1 min-w-0 relative z-10">
+                  <p className="text-sm font-bold text-[#14B8A6]">Neural Network Synced</p>
+                  <p className="text-[11px] text-[#14B8A6]/60 truncate font-semibold mt-0.5">{user?.profile?.resume_name || "Parsed_Document.pdf"}</p>
+                </div>
+                <Button variant="ghost" size="sm" onClick={handleDownload} className="text-[#14B8A6] hover:text-[#14B8A6] hover:bg-[#14B8A6]/10 rounded-lg relative z-10 font-bold border border-[#14B8A6]/20">
+                  Preview
+                </Button>
+              </div>
+            ) : (
+                <div className="flex-1 flex flex-col items-center justify-center p-8 text-center border-2 border-dashed border-slate-200 rounded-2xl bg-white/[0.01] mb-6">
+                    <div className="w-12 h-12 rounded-full bg-slate-100 flex items-center justify-center mb-3">
+                        <FileText className="w-5 h-5 text-slate-900/20" />
+                    </div>
+                <p className="text-sm font-bold text-slate-900/50">No resume in pipeline</p>
+              </div>
+            )}
+
+            <div className="flex gap-3 mt-auto">
+              <Button
+                variant="outline"
+                className={cn("flex-1 h-12 gap-2 rounded-xl font-bold border-slate-200", isResumeUploaded ? "bg-slate-100 text-slate-900 hover:bg-white/10" : "bg-[#F5A623] text-[#0D1B2A] hover:bg-[#FFCA6A] border-transparent shadow-[#F5A623]/20 shadow-lg")}
+                onClick={() => fileInputRef.current?.click()}
+                disabled={isUploading}
+              >
+                {isUploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
+                {isResumeUploaded ? "Replace Resume" : "Upload PDF/DOC"}
+              </Button>
+              {isResumeUploaded && (
+                <Button variant="outline" className="h-12 gap-2 rounded-xl font-bold bg-slate-100 text-slate-900 border-slate-200 hover:bg-white/10" onClick={handleDownload}>
+                  <Download className="w-4 h-4 bg-white/10 rounded" /> Save
+                </Button>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* ── Role-specific profile form ─────────────────────────────── */}
+        <div className="pt-6">
+          {user.role === "jobseeker" && <JobSeekerProfileForm />}
+          {user.role === "student" && <StudentProfileForm />}
+        </div>
+
+      </div>
     </DashboardLayout>
   );
 };

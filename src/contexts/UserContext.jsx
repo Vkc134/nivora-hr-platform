@@ -70,6 +70,7 @@ export function UserProvider({ children }) {
       experience: profile.experience_years || 0,
       location: profile.location || "",
       headline: profile.headline || "",
+      company_id: apiUser.company_id || null,
       createdAt: apiUser.created_at || new Date(),
     };
   };
@@ -119,9 +120,9 @@ export function UserProvider({ children }) {
     }
   };
 
-  const signup = async (email, password, fullName, role) => {
+  const signup = async (email, password, fullName, role, companyName = null) => {
     try {
-      const data = await api.signup(email, password, fullName, role);
+      const data = await api.signup(email, password, fullName, role, companyName);
       setUser(normalizeUser(data.user));
       return data;
     } catch (error) {

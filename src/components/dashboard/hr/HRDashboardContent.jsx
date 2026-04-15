@@ -5,19 +5,11 @@ import { JobPostingsTable } from "./JobPostingsTable";
 import { CandidatesTable } from "./CandidatesTable";
 import { CreateJobDialog } from "./CreateJobDialog";
 import { BulkJobUpload } from "./BulkJobUpload";
-import { FileText, Users, Filter, Search, Zap } from "lucide-react";
+import { FileText, Users, Filter, Search, Zap, BarChart3, Users2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue
-} from "@/components/ui/select";
-
 import { AnalyticsContent } from "./AnalyticsContent";
 import { PromotionsContent } from "./PromotionsContent";
-import { Megaphone, BarChart3 } from "lucide-react";
+import { CompanyTeamPanel } from "./CompanyTeamPanel";
 
 export function HRDashboardContent() {
   const location = useLocation();
@@ -36,12 +28,14 @@ export function HRDashboardContent() {
       setActiveTab("promotions");
     } else if (location.pathname.includes("hr-analytics")) {
       setActiveTab("analytics");
+    } else if (location.pathname.includes("team")) {
+      setActiveTab("team");
     }
   }, [location.pathname]);
 
   return (
     <div className="space-y-10">
-      {/* Premium Header Section */}
+      {/* Header */}
       <div className="bg-card/40 backdrop-blur-xl rounded-[2.5rem] border border-border/50 p-10 shadow-2xl shadow-primary/5 flex flex-col lg:flex-row lg:items-center justify-between gap-8 group transition-all duration-500 hover:shadow-primary/10">
         <div className="space-y-3">
           <div className="flex items-center gap-3">
@@ -102,6 +96,13 @@ export function HRDashboardContent() {
               <BarChart3 className="w-4 h-4" />
               Intelligence
             </TabsTrigger>
+            <TabsTrigger
+              value="team"
+              className="rounded-2xl data-[state=active]:bg-background data-[state=active]:shadow-xl data-[state=active]:text-primary px-8 py-3.5 flex items-center gap-3 text-xs font-black uppercase tracking-[1.5px] transition-all duration-300"
+            >
+              <Users2 className="w-4 h-4" />
+              Team
+            </TabsTrigger>
           </TabsList>
 
           <div className="hidden lg:flex items-center gap-3 px-4 py-2 rounded-xl bg-emerald-500/5 border border-emerald-500/10">
@@ -124,9 +125,11 @@ export function HRDashboardContent() {
           <TabsContent value="analytics" className="mt-0 focus-visible:ring-0">
             <AnalyticsContent />
           </TabsContent>
+          <TabsContent value="team" className="mt-0 focus-visible:ring-0">
+            <CompanyTeamPanel />
+          </TabsContent>
         </div>
       </Tabs>
     </div>
   );
 }
-

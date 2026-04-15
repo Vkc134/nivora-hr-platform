@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useLocation } from "react-router-dom";
 import { DashboardLayout } from "@/layouts/DashboardLayout";
 import { JobCard } from "@/components/dashboard/JobCard";
 import { EmptyState } from "@/components/dashboard/EmptyState";
@@ -32,11 +33,20 @@ const quickFilters = [
 ];
 
 const JobDiscovery = () => {
+  const location = useLocation();
   const [jobs, setJobs] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchQuery, setSearchQuery] = useState(new URLSearchParams(location.search).get("q") || "");
+  const [locationQuery, setLocationQuery] = useState("");
   const [activeFilters, setActiveFilters] = useState(quickFilters);
   const [sortBy, setSortBy] = useState("match");
+
+  useEffect(() => {
+    const q = new URLSearchParams(location.search).get("q");
+    if (q !== null) {
+      setSearchQuery(q);
+    }
+  }, [location.search]);
 
   const fetchJobs = async () => {
     try {
@@ -62,8 +72,21 @@ const JobDiscovery = () => {
     const matchesSearch =
       job.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       job.company?.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      job.company_name?.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesSearch;
+      job.company_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      job.description?.toLowerCase().includes(searchQuery.toLowerCase());
+
+    const matchesLocation = !locationQuery || 
+      job.location?.toLowerCase().includes(locationQuery.toLowerCase());
+
+    const activeFilterLabels = activeFilters.filter(f => f.active).map(f => f.label.toLowerCase());
+    const matchesQuickFilters = activeFilterLabels.every(label => {
+      if (label === "remote") return job.location?.toLowerCase().includes("remote");
+      if (label === "full-time") return job.type?.toLowerCase().includes("full-time");
+      if (label === "internship") return job.type?.toLowerCase().includes("internship");
+      return true;
+    });
+
+    return matchesSearch && matchesLocation && matchesQuickFilters;
   });
 
   const sortedJobs = [...filteredJobs].sort((a, b) => {
@@ -107,10 +130,16 @@ const JobDiscovery = () => {
                 <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground group-focus-within:text-primary transition-colors" />
                 <Input
                   placeholder="Location / Remote"
+                  value={locationQuery}
+                  onChange={(e) => setLocationQuery(e.target.value)}
                   className="pl-12 h-14 bg-secondary/20 border-border/50 focus-visible:ring-primary/20 rounded-2xl text-base font-medium shadow-inner"
                 />
               </div>
-              <Button variant="default" className="h-14 px-8 rounded-2xl gap-3 font-bold shadow-lg shadow-primary/20 hover:shadow-primary/30 transition-all shrink-0">
+              <Button 
+                variant="default" 
+                className="h-14 px-8 rounded-2xl gap-3 font-bold shadow-lg shadow-primary/20 hover:shadow-primary/30 transition-all shrink-0"
+                onClick={fetchJobs}
+              >
                 <SlidersHorizontal className="w-5 h-5" />
                 Find Jobs
               </Button>
@@ -186,11 +215,11 @@ const JobDiscovery = () => {
 
       {/* Job list */}
       {loading ? (
-        <div className="grid gap-4">
-          {Array(4).fill(0).map((_, i) => <SkeletonJobCard key={i} />)}
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 items-stretch">
+          {Array(6).fill(0).map((_, i) => <SkeletonJobCard key={i} />)}
         </div>
       ) : sortedJobs.length > 0 ? (
-        <div className="grid gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 items-stretch">
           {sortedJobs.map((job, index) => (
             <div
               key={job.id}

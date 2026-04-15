@@ -74,22 +74,22 @@ export function JobSeekerProfileSummary() {
   return (
     <div className="bg-card/50 backdrop-blur-sm rounded-[2rem] border border-border/50 overflow-hidden shadow-2xl shadow-primary/5 transition-all duration-500 hover:shadow-primary/10 group">
       {/* Gradient header */}
-      <div className="bg-gradient-ai p-8 relative overflow-hidden">
-        <div className="absolute inset-0 opacity-20 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-white via-transparent to-transparent"></div>
+      <div className="bg-slate-50 border-b border-slate-200 p-8 relative overflow-hidden">
+        <div className="absolute inset-0 opacity-20 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-slate-200 via-transparent to-transparent"></div>
         <div className="flex items-center justify-between relative z-10">
           <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-2xl bg-white/20 backdrop-blur-md flex items-center justify-center border border-white/20 shadow-xl group-hover:scale-110 transition-transform duration-500">
-              <User className="w-7 h-7 text-white" />
+            <div className="w-14 h-14 rounded-2xl bg-white flex items-center justify-center border border-slate-200 shadow-sm group-hover:scale-110 transition-transform duration-500">
+              <User className="w-7 h-7 text-[#F5A623]" />
             </div>
             <div>
-              <h3 className="font-display font-black text-white text-xl tracking-tight leading-tight uppercase">Talent Profile</h3>
-              <p className="text-sm text-white/70 font-medium">Elevate your visibility to recruiters</p>
+              <h3 className="font-display font-black text-slate-900 text-xl tracking-tight leading-tight uppercase">Talent Profile</h3>
+              <p className="text-sm text-slate-600 font-medium">Elevate your visibility to recruiters</p>
             </div>
           </div>
           <Button
-            variant="glass"
+            variant="outline"
             size="sm"
-            className="h-10 px-5 rounded-xl font-black text-[10px] uppercase tracking-widest backdrop-blur-md border-white/20 hover:bg-white/10 group/btn transition-all"
+            className="h-10 px-5 rounded-xl font-black text-[10px] uppercase tracking-widest bg-white text-slate-900 border-slate-200 hover:bg-slate-100 group/btn transition-all shadow-sm"
             onClick={() => navigate("/dashboard/profile")}
           >
             <Edit className="w-4 h-4 mr-2 group-hover/btn:rotate-12 transition-transform" />
@@ -114,7 +114,7 @@ export function JobSeekerProfileSummary() {
           </div>
           <div className="h-2.5 bg-background rounded-full overflow-hidden border border-border/50 p-0.5">
             <div
-              className="h-full bg-gradient-ai rounded-full transition-all duration-1000 ease-out shadow-lg"
+              className="h-full bg-gradient-to-r from-[#F5A623] to-[#14B8A6] rounded-full transition-all duration-1000 ease-out shadow-sm"
               style={{ width: `${user?.profileCompletion || 0}%` }}
             />
           </div>
